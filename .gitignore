@@ -1,0 +1,21 @@
+# Secrets & environment variables — NEVER commit!
+.env
+.env.*
+!.env.example
+server/.env
+
+# Node / dependencies
+node_modules/
+npm-debug.log*
+
+# Python / ML scratch
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.csv
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db

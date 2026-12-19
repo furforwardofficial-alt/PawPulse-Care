@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PawPulse Care — Every Heartbeat Deserves a Safe Way Home</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-dot">🐾</div>
+        <span>PawPulse <small style="font-weight:700;color:#0f6e5c;">Care</small></span>
+      </div>
+      <div class="badges">
+        <select id="currencySelect" aria-label="Display currency" style="width:auto;padding:5px 10px;font-size:0.78rem;font-weight:700;border-radius:999px;border:1px solid var(--border);background:var(--surface);cursor:pointer;">
+          <option value="USD" selected>🇺🇸 USD ($)</option>
+          <option value="INR">🇮🇳 INR (₹)</option>
+          <option value="MYR">🇲🇾 MYR (RM)</option>
+          <option value="EUR">🇪🇺 EUR (€)</option>
+          <option value="GBP">🇬🇧 GBP (£)</option>
+          <option value="SGD">🇸🇬 SGD (S$)</option>
+          <option value="CNY">🇨🇳 CNY (¥)</option>
+        </select>
+        <button type="button" class="pill pill-green" id="viewModeToggle" style="border:none;cursor:pointer;" title="Switch homepage stats between Donor View and Judge Tech View">View: Donor (Switch to Judge Tech)</button>
+        <span class="pill pill-gold" id="impactWallet">Impact Unlocked: $0.00 (0 days)</span>
+        <span class="pill pill-coral" id="dataModeBadge">Loading…</span>
+        <div class="header-auth-pair">
+          <button type="button" class="icon-circle-wrap" id="shareSiteBtn" aria-label="Share PawPulse Care to help shelter dogs and cats get funded and adopted faster" title="Share PawPulse Care to help shelter dogs &amp; cats get funded and adopted faster">
+            <span class="avatar-auth-btn">🔗</span>
+            <span class="icon-caption">Share</span>
+          </button>
+          <button type="button" class="icon-circle-wrap" id="donorAccountBtn" aria-label="Donor/User Sign In" title="Donor/User Sign In">
+            <span class="avatar-auth-btn" id="donorAvatarCircle">👤</span>
+            <span class="icon-caption" id="donorAvatarCaption">Donor/User</span>
+          </button>
+          <button type="button" class="icon-circle-wrap" id="orgAdminBtn" aria-label="Trust Portal" title="Trust / Shelter Admin Portal">
+            <span class="avatar-auth-btn avatar-org-btn">🏥</span>
+            <span class="icon-caption">Trust Portal</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-floaters" aria-hidden="true">
+        <span class="floater">🐾</span>
+        <span class="floater">💛</span>
+        <span class="floater">🐶</span>
+        <span class="floater">🐱</span>
+        <span class="floater">❤️</span>
+      </div>
+      <div>
+        <h1 id="heroTitle"><span class="gentle-pulse">💛</span> Every pet deserves a faster way home.</h1>
+        <p id="heroDesc">
+          Whether you have <strong>$2 to share</strong> or <strong>30 free seconds to help</strong> — your kindness matters here.
+          Every gift goes through safe escrow protection, and older, shy, or injured pets are never forgotten.
+        </p>
+      </div>
+      <div class="hero-stats" id="heroDonorStats">
+        <div class="stat-box"><div class="num" id="statPetCount">12</div><div class="lbl">Pets ready for support</div></div>
+        <div class="stat-box"><div class="num" id="statAdoptedCount">0</div><div class="lbl">Happily adopted home</div></div>
+        <div class="stat-box"><div class="num" id="statVerifiedShelters">2</div><div class="lbl">Verified NGO trusts</div></div>
+        <div class="stat-box"><div class="num">25%+</div><div class="lbl">Reserved for vulnerable pets</div></div>
+      </div>
+      <div class="hero-stats" id="heroJudgeStats" style="display:none;">
+        <div class="stat-box"><div class="num">$0.00</div><div class="lbl">Server AI cost / 1,000 users</div></div>
+        <div class="stat-box"><div class="num" id="statBundleKB">—</div><div class="lbl">Browser ML bundle size</div></div>
+        <div class="stat-box"><div class="num">25%+</div><div class="lbl">Vulnerable-pet fairness floor</div></div>
+        <div class="stat-box"><div class="num">5 Engines</div><div class="lbl">Causal • Twin • Youth • Shield • Edge</div></div>
+      </div>
+    </section>
+
+    <section class="story-stage" aria-label="Animated story: a kind person adopts a shelter puppy and walks home together happily">
+      <div class="story-copy">
+        <div class="story-kicker"><span class="gentle-pulse">💛</span> A Short Rescue Story</div>
+        <h3>Someone shows up. A life changes forever.</h3>
+        <p id="storyCaption">Watch what your kindness does: a lonely shelter day turns into a happy walk home to a loving family.</p>
+        <div class="story-beats">
+          <button type="button" class="beat b1" data-beat="waiting">1. Waiting Alone</button>
+          <button type="button" class="beat b2" data-beat="help">2. Someone Arrives</button>
+          <button type="button" class="beat b3" data-beat="home">3. Happily Home</button>
+        </div>
+      </div>
+
+      <svg class="rescue-svg" viewBox="0 0 460 200" role="img" aria-label="Animated storybook scene of a kind person adopting a puppy and walking home together happily">
+        <defs>
+          <linearGradient id="storySky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fdeed4" />
+            <stop offset="100%" stop-color="#f7dfc0" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="460" height="200" rx="18" fill="url(#storySky)" />
+        <!-- Soft distant hills & path -->
+        <ellipse cx="140" cy="182" rx="190" ry="34" fill="#cfe5d0" />
+        <ellipse cx="360" cy="186" rx="170" ry="36" fill="#bfdcbc" />
+        <path d="M0 168 Q180 156 460 166 L460 200 L0 200 Z" fill="#efe2cd" />
+
+        <!-- Warm glowing sun -->
+        <circle cx="240" cy="46" r="24" fill="#ffd97d" class="svg-sun" />
+
+        <!-- Left: Small Shelter Gate -->
+        <g transform="translate(18,86)">
+          <rect x="0" y="0" width="76" height="72" rx="6" fill="#fffaf3" stroke="#d5cab8" stroke-width="2" />
+          <polygon points="-8,4 38,-22 84,4" fill="#6f807a" />
+          <rect x="24" y="28" width="28" height="44" rx="4" fill="#dbe3df" stroke="#9aa8a2" stroke-width="1.5" />
+          <text x="38" y="18" text-anchor="middle" font-size="8.5" font-weight="700" fill="#54655f">SHELTER</text>
+        </g>
+
+        <!-- Right: Warm Forever Home -->
+        <g transform="translate(342,68)" class="story-home">
+          <polygon points="-8,38 48,0 104,38" fill="#e45d3c" />
+          <rect x="4" y="36" width="88" height="60" rx="7" fill="#fffaf2" stroke="#d8cfc0" stroke-width="2" />
+          <rect x="36" y="60" width="24" height="36" rx="4" fill="#0f6e5c" />
+          <rect x="14" y="48" width="14" height="14" rx="2.5" fill="#ffe49c" class="svg-window" />
+          <rect x="68" y="48" width="14" height="14" rx="2.5" fill="#ffe49c" class="svg-window" />
+          <text x="48" y="30" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">HOME 💛</text>
+        </g>
+
+        <!-- Kind Adopter Walking from Left -> Meets Puppy -> Walks to Home! -->
+        <g class="story-person">
+          <!-- Shadow -->
+          <ellipse cx="14" cy="64" rx="14" ry="4" fill="rgba(27,42,38,0.16)" />
+          <!-- Legs (simple stride) -->
+          <rect x="6" y="38" width="7" height="24" rx="3.5" fill="#264653" class="stride-a" />
+          <rect x="15" y="38" width="7" height="24" rx="3.5" fill="#264653" class="stride-b" />
+          <!-- Warm teal coat -->
+          <rect x="2" y="16" width="24" height="28" rx="9" fill="#0f6e5c" />
+          <!-- Waving / offering hand -->
+          <path d="M24 22 Q36 28 38 34" stroke="#f1c29b" stroke-width="5" stroke-linecap="round" fill="none" />
+          <!-- Head + smile -->
+          <circle cx="14" cy="7" r="11" fill="#f1c29b" />
+          <path d="M4 5 Q14 -6 24 5" fill="#3a2c24" />
+          <circle cx="17" cy="6" r="1.5" fill="#231f20" />
+          <path d="M13 11 Q17 14 20 11" stroke="#231f20" stroke-width="1.6" fill="none" stroke-linecap="round" />
+        </g>
+
+        <!-- Happy Golden Puppy (Waits at Shelter -> Jumps with joy -> Trots Home!) -->
+        <g class="story-dog">
+          <ellipse cx="22" cy="36" rx="18" ry="4" fill="rgba(27,42,38,0.16)" />
+          <!-- Fast wagging tail -->
+          <path d="M4 22 Q-10 10 -4 -2" stroke="#c98a3a" stroke-width="5.5" stroke-linecap="round" fill="none" class="story-dog-tail" />
+          <!-- Body -->
+          <ellipse cx="20" cy="22" rx="17" ry="11" fill="#e0a458" />
+          <!-- Legs -->
+          <rect x="9" y="28" width="6" height="9" rx="3" fill="#c98a3a" />
+          <rect x="25" y="28" width="6" height="9" rx="3" fill="#c98a3a" />
+          <!-- Head -->
+          <circle cx="34" cy="12" r="11" fill="#ebb468" />
+          <ellipse cx="24" cy="11" rx="4.2" ry="7.5" transform="rotate(16 24 11)" fill="#b97831" />
+          <circle cx="36" cy="10" r="1.8" fill="#1b2a26" />
+          <circle cx="40" cy="13" r="2.2" fill="#1b2a26" />
+          <rect x="27" y="19" width="12" height="3.5" rx="1.8" fill="#0f6e5c" />
+        </g>
+
+        <!-- Floating hearts appear during adoption & arriving home -->
+        <text x="190" y="92" font-size="18" class="story-love l1">❤️</text>
+        <text x="380" y="60" font-size="20" class="story-love l2">💛</text>
+        <text x="330" y="76" font-size="16" class="story-love l3">🐾</text>
+
+        <!-- Clean Story Stage Subtitles -->
+        <text x="230" y="188" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1b2a26" class="story-sub s1">Day 1: Waiting alone at the shelter…</text>
+        <text x="230" y="188" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0a4d40" class="story-sub s2">A kind heart arrives &amp; chooses love! 💛</text>
+        <text x="230" y="188" text-anchor="middle" font-size="11.5" font-weight="700" fill="#a73a20" class="story-sub s3">Walking home together — happily ever after! 🏡</text>
+      </svg>
+    </section>
+
+    <section class="steps-strip" aria-label="How PawPulse Care works in 3 simple steps">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div>
+          <h4>Pick a Pet Who Needs You</h4>
+          <p>See who has waited the longest and the exact meal, vaccine, or care that helps them get adopted faster.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div>
+          <h4>Help With Money — or for Free</h4>
+          <p>Share even <strong>1 day of food</strong> by card or PayPal. No spare cash? Students can rewrite a pet bio in 30s to unlock sponsor support!</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div>
+          <h4>Safe &amp; Transparent Care</h4>
+          <p>Money stays protected in escrow until shelters show real vet/care receipts. Anyone can report suspicious accounts.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="notice" id="previewNotice" style="display:none;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div>
+        <strong>Transparent Preview Mode:</strong> Currently running schema-matched PetFinder preview weights so you can test every engine right now.
+        Run <code>notebooks/furforward_kaggle.ipynb</code> on the real PetFinder <code>train.csv</code> to load live 5-fold trained weights.
+      </div>
+      <label class="btn btn-outline" style="margin:0;cursor:pointer;white-space:nowrap;">
+        Load Kaggle JSON
+        <input type="file" id="uploadBundleInput" accept=".json,application/json" style="display:none;" />
+      </label>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="hub">1. Rescue Unlock Hub</button>
+      <button class="tab-btn" data-tab="twin">2. Shelter Twin Studio</button>
+      <button class="tab-btn" data-tab="youth">3. Skill-to-Sponsor (Youth)</button>
+      <button class="tab-btn" data-tab="shelters">4. Trusted Shelters</button>
+      <button class="tab-btn" data-tab="sim">5. Judge Economics Simulator</button>
+      <button type="button" class="btn btn-primary" id="openSosBtn">🚨 Rescue SOS</button>
+    </nav>
+
+    <!-- TAB 1: RESCUE UNLOCK HUB -->
+    <section class="panel active" id="tab-hub">
+      <div class="section-head">
+        <div>
+          <h2>Causal "Rescue Unlock" Hub</h2>
+          <p>Every pet shows its predicted long-stay risk <em>and</em> the highest-ROI intervention that gets them home faster.</p>
+        </div>
+        <div class="filters">
+          <button class="chip active" data-filter="all">All Pets</button>
+          <button class="chip" data-filter="vulnerable">Vulnerable (Senior / Injured / Black Coat)</button>
+          <button class="chip" data-filter="highroi">Highest Unlock ROI</button>
+        </div>
+      </div>
+      <div class="grid" id="petGrid"></div>
+    </section>
+
+    <!-- TAB 2: SHELTER TWIN STUDIO -->
+    <section class="panel" id="tab-twin">
+      <div class="section-head">
+        <div>
+          <h2>Shelter Twin Joy-Matching Studio</h2>
+          <p>98% of pet lovers skip guilt banners. Match your own pet to a look-alike shelter twin and turn milestones into shareable gifts — 100% locally in your browser.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Describe Your Pet (or Favorite Vibe)</h3>
+          <label for="myPetName">Your pet's name</label>
+          <input type="text" id="myPetName" value="Bruno" />
+
+          <label for="myPetSpecies">Species</label>
+          <select id="myPetSpecies">
+            <option value="Dog">Dog</option>
+            <option value="Cat">Cat</option>
+          </select>
+
+          <label for="myPetAge">Age (months)</label>
+          <input type="number" id="myPetAge" value="36" min="1" max="240" />
+
+          <label for="myPetColor">Primary coat color</label>
+          <select id="myPetColor">
+            <option value="1">Black</option>
+            <option value="2">Brown / Cinnamon</option>
+            <option value="3">Golden / Orange</option>
+            <option value="4">Grey</option>
+            <option value="5">Cream</option>
+            <option value="7">White</option>
+          </select>
+
+          <label for="myPetSize">Size</label>
+          <select id="myPetSize">
+            <option value="1">Small</option>
+            <option value="2" selected>Medium</option>
+            <option value="3">Large</option>
+          </select>
+
+          <label for="myPetMilestone">Celebration milestone</label>
+          <select id="myPetMilestone">
+            <option>Monthly Checkup Day</option>
+            <option>Birthday Celebration</option>
+            <option>Gotcha-Day Anniversary</option>
+            <option>Just Sharing Some Love</option>
+          </select>
+
+          <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+            <button class="btn btn-brand" id="matchTwinBtn">Find Shelter Twin</button>
+            <button class="btn btn-outline" id="downloadCardBtn">Download Story Card (PNG)</button>
+          </div>
+          <div id="twinMatchSummary" class="result-banner" style="margin-top:12px;"></div>
+        </div>
+        <div class="card" style="align-items:center;">
+          <h3 style="align-self:flex-start;">Live Shareable Twin Card ($0 Server Cost)</h3>
+          <canvas id="twinCanvas" width="540" height="360"></canvas>
+          <button class="btn btn-primary" id="giftTwinBtn" style="width:100%;">Send 1-Tap Twin Unlock Gift</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SKILL-TO-SPONSOR YOUTH LOOP -->
+    <section class="panel" id="tab-youth">
+      <div class="section-head">
+        <div>
+          <h2>Skill-to-Sponsor Loop (Zero-Cash Fundraising)</h2>
+          <p>Students with no spare cash improve weak shelter descriptions in 30 seconds. Browser NLP scores the adoption-speed boost, <strong>TrustShield</strong> blocks spam/bots, and corporate sponsors release a micro-grant.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <label for="youthPetSelect">Choose a pet with a weak listing</label>
+          <select id="youthPetSelect"></select>
+
+          <div class="unlock-box" style="margin-top:10px;">
+            <div class="u-title">Original Listing</div>
+            <div id="origDescText" style="font-size:0.86rem;margin-top:4px;"></div>
+            <div class="u-sub" id="origScoreText"></div>
+          </div>
+
+          <label for="editedDesc">Rewrite to highlight temperament, health, and how to adopt</label>
+          <textarea id="editedDesc" placeholder="Example: Gentle, calm, house-trained companion who loves kids and quiet naps. Checked by vet and ready for a forever home — message us to meet!"></textarea>
+
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn btn-brand" id="verifyEditBtn">Score &amp; Verify via TrustShield</button>
+            <button class="btn btn-outline" id="simulateBotBtn">Simulate Bot Spam Attack</button>
+          </div>
+          <p style="font-size:0.75rem;color:var(--muted);margin-top:8px;" id="dwellTimerText">Editing dwell time: 0s (TrustShield requires thoughtful human editing ≥ 8s)</p>
+        </div>
+        <div class="card">
+          <h3>Live TrustShield &amp; Uplift Audit</h3>
+          <div id="trustResult" class="result-banner">Edit the description on the left, then click <strong>Score &amp; Verify via TrustShield</strong>.</div>
+          <div style="margin-top:14px;">
+            <div class="bar-row">
+              <div class="bar-label"><span>Before Story Quality</span><span id="beforeQLabel">—</span></div>
+              <div class="bar-track"><div class="bar-fill" id="beforeQBar" style="width:0%;background:#b8c2be;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label"><span>After Story Quality</span><span id="afterQLabel">—</span></div>
+              <div class="bar-track"><div class="bar-fill" id="afterQBar" style="width:0%;background:#0f6e5c;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label"><span>TrustShield Score</span><span id="trustScoreLabel">—</span></div>
+              <div class="bar-track"><div class="bar-fill" id="trustScoreBar" style="width:0%;background:#e45d3c;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PUBLIC TRUSTED SHELTERS & TRANSPARENCY DIRECTORY -->
+    <section class="panel" id="tab-shelters">
+      <div class="section-head">
+        <div>
+          <h2>Trusted Shelters &amp; Transparency Directory</h2>
+          <p>Every registered shelter, uploaded logo, contact hotline, Trust Rating (higher = more trusted), escrow balance, and live scam-report count — open to all donors.</p>
+        </div>
+      </div>
+      <div class="notice" style="background:var(--surface);border-color:var(--border);color:var(--ink);margin-bottom:16px;">
+        <strong>Trust Scale (Higher = Safer &amp; More Trusted):</strong>&nbsp;
+        <span class="tier-pill tier-0">0/3 Unverified</span> 100% locked in escrow &nbsp;•&nbsp;
+        <span class="tier-pill tier-1">1/3 Basic</span> ID linked, low cap &nbsp;•&nbsp;
+        <span class="tier-pill tier-2">2/3 Verified</span> NGO docs + vet receipts &nbsp;•&nbsp;
+        <span class="tier-pill tier-3">3/3 Highest Trust</span> Audited partner (5+ receipts, 0 reports)
+      </div>
+      <div class="grid" id="publicSheltersGrid"></div>
+    </section>
+
+    <!-- TAB 5: JUDGE ECONOMICS SIMULATOR -->
+    <section class="panel" id="tab-sim">
+      <div class="section-head">
+        <div>
+          <h2>Interactive Shelter Economics &amp; Judge Simulator</h2>
+          <p>Move any slider to watch the Fairness-Constrained Knapsack Allocator, 30/60/90-day Cash-Flow Forecaster, and TrustShield recompute live in your browser.</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Shelter &amp; Attack Controls</h3>
+          <label>Shelter Cohort Size: <strong id="lblShelterSize">120 pets</strong></label>
+          <input type="range" id="simSize" min="30" max="300" step="10" value="120" />
+
+          <label>Monthly Sponsor &amp; Donation Pool: <strong id="lblBudget">$562.50</strong></label>
+          <input type="range" id="simBudget" min="500" max="10000" step="250" value="2500" />
+
+          <label>Fairness Floor for Vulnerable Pets: <strong id="lblFairness">25%</strong></label>
+          <input type="range" id="simFairness" min="0" max="60" step="5" value="25" />
+
+          <label>Simulated Bot / Click-Farm Attack Rate: <strong id="lblBot">30%</strong></label>
+          <input type="range" id="simBot" min="0" max="80" step="5" value="30" />
+
+          <div class="unlock-box" style="margin-top:14px;">
+            <div class="u-title">TrustShield Sponsor Protection</div>
+            <div class="u-val" id="botSavedText">—</div>
+            <div class="u-sub">Blocks ~94% of automated spam &amp; rapid-fire abuse bursts.</div>
+          </div>
+
+          <h3 style="margin-top:16px;">1-Line Shelter Embed Widget</h3>
+          <div class="embed-code">&lt;script src="https://YOUR-SITE/embed/furforward-widget.js" data-shelter="spca-selangor"&gt;&lt;/script&gt;</div>
+        </div>
+
+        <div class="card">
+          <h3>4-Strategy Counterfactual Ablation</h3>
+          <div id="ablationBars"></div>
+
+          <h3 style="margin-top:18px;">30 / 60 / 90-Day Shelter Cash-Flow Forecast</h3>
+          <table>
+            <thead><tr><th>Horizon</th><th>Baseline Burn</th><th>PawPulse Burn</th><th>Projected Savings</th></tr></thead>
+            <tbody id="forecastTable"></tbody>
+          </table>
+
+          <h3 style="margin-top:18px;">Audited Cost per 1,000 Users (Mandatory Metric)</h3>
+          <table>
+            <thead><tr><th>Architecture</th><th>Hosting</th><th>Inference</th><th>Total / 1K</th></tr></thead>
+            <tbody>
+              <tr><td>GPT-4 Chatbot API</td><td>$20.00</td><td>$12.50</td><td>$32.50</td></tr>
+              <tr><td>Cloud GPU Vision App</td><td>$45.00</td><td>$18.00</td><td>$63.00</td></tr>
+              <tr class="highlight"><td>PawPulse Care (Browser)</td><td>$0.00</td><td>$0.00</td><td>$0.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRUST PORTAL POPUP MODAL (AUTH + PROFILE + PAYMENTS + PET MANAGER) -->
+    <div class="modal-backdrop" id="trustModal" role="dialog" aria-label="Trust Portal">
+      <div class="modal" id="tab-trust" style="max-width:960px;max-height:88vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
+          <div>
+            <h2 style="font-size:1.3rem;">🏥 Trust Portal — Auth, Profile, Payouts &amp; Pets</h2>
+            <p style="font-size:0.84rem;color:var(--muted);">Sign in or register your Trust to manage shelter branding/photos, Stripe &amp; PayPal connections, escrow verification, and publish Dogs/Cats live.</p>
+          </div>
+          <button type="button" id="trustModalClose" aria-label="Close Trust Portal" style="background:none;border:none;font-size:1.5rem;cursor:pointer;line-height:1;">×</button>
+        </div>
+
+      <!-- AUTH GATE (shown when logged out) -->
+      <div id="adminAuthGate" class="card" style="max-width:520px;margin:0 auto;">
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button type="button" class="chip active" data-authmode="login">Login</button>
+          <button type="button" class="chip" data-authmode="register">Register Trust</button>
+          <button type="button" class="chip" data-authmode="forgot">Forgot Password</button>
+        </div>
+
+        <div id="authMsg" class="result-banner" style="display:none;margin-bottom:10px;font-size:0.82rem;"></div>
+
+        <!-- Login Form -->
+        <div id="authLoginView">
+          <h3 style="margin-bottom:6px;">Admin Login</h3>
+          <label for="loginEmail">Registered Admin Email</label>
+          <input type="text" id="loginEmail" placeholder="admin@yourtrust.org" />
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fdfcfa;font-size:0.9rem;" />
+          <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-brand" id="loginSubmitBtn" style="flex:1;">Sign In to Admin Portal</button>
+            <button type="button" class="btn btn-outline" id="fillDemoAdminBtn">Fill Demo Admin</button>
+          </div>
+          <p style="font-size:0.74rem;color:var(--muted);margin-top:10px;">
+            Judge demo login: <code>admin@selangor-rescue.example</code> / <code>FurForward2026!</code> (stored locally with salted SHA-256 hash; connect Supabase/Firebase/Express DB for multi-user production).
+          </p>
+        </div>
+
+        <!-- Register Form -->
+        <div id="authRegisterView" style="display:none;">
+          <h3 style="margin-bottom:6px;">Register New Trust / Shelter Admin</h3>
+          <label for="regShelterName">Shelter / Trust Name</label>
+          <input type="text" id="regShelterName" placeholder="e.g. Paws of Hope Foundation" />
+          <label for="regAnimalFocus">Animal Focus</label>
+          <select id="regAnimalFocus">
+            <option value="All Animals">All Animals (Dogs, Cats &amp; Others)</option>
+            <option value="Dogs Only">Dogs Only</option>
+            <option value="Cats Only">Cats Only</option>
+          </select>
+          <label for="regEmail">Admin Email</label>
+          <input type="text" id="regEmail" placeholder="admin@pawsofhope.org" />
+          <label for="regPassword">Create Password (min 8 characters)</label>
+          <input type="password" id="regPassword" placeholder="••••••••" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fdfcfa;font-size:0.9rem;" />
+          <button type="button" class="btn btn-brand" id="regSubmitBtn" style="width:100%;margin-top:14px;">Create Admin Account &amp; Register Trust</button>
+        </div>
+
+        <!-- Forgot Password Form -->
+        <div id="authForgotView" style="display:none;">
+          <h3 style="margin-bottom:6px;">Reset Admin Password</h3>
+          <label for="forgotEmail">Registered Email</label>
+          <input type="text" id="forgotEmail" placeholder="admin@selangor-rescue.example" />
+          <button type="button" class="btn btn-outline" id="sendResetCodeBtn" style="margin-top:10px;">Send 6-Digit Reset Code (Demo)</button>
+          <div id="resetCodeStep" style="display:none;margin-top:10px;">
+            <label for="resetCodeInput">Enter 6-Digit Code</label>
+            <input type="text" id="resetCodeInput" placeholder="123456" />
+            <label for="resetNewPass">New Password (min 8 characters)</label>
+            <input type="password" id="resetNewPass" placeholder="••••••••" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fdfcfa;font-size:0.9rem;" />
+            <button type="button" class="btn btn-brand" id="confirmResetBtn" style="width:100%;margin-top:12px;">Update Password</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUTHENTICATED ADMIN DASHBOARD (hidden until login) -->
+      <div id="adminDashboard" style="display:none;">
+        <div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px;padding:14px 18px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div id="adminLogoPreview" class="pet-avatar" style="overflow:hidden;border:1px solid var(--border);">🏥</div>
+            <div>
+              <div style="font-weight:800;font-size:1rem;" id="adminActiveShelterName">—</div>
+              <div style="font-size:0.78rem;color:var(--muted);" id="adminActiveMeta">—</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="adminFocusBadge" class="pill pill-green">All Animals</span>
+            <button type="button" class="btn btn-outline" id="adminLogoutBtn">Log Out</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Shelter Profile &amp; Payment Settings</h3>
+            <div class="notice" style="margin:6px 0;font-size:0.76rem;">
+              <strong>Security Rule:</strong> Never paste private/secret API keys (<code>sk_...</code>) in a browser app. Only public/merchant IDs are stored locally.
+            </div>
+
+            <div style="display:flex;gap:8px;align-items:flex-end;">
+              <div style="flex:1;">
+                <label for="trustShelterSelect">Active Shelter Profile</label>
+                <select id="trustShelterSelect"></select>
+              </div>
+              <button type="button" class="btn btn-outline" id="newTrustBtn" style="white-space:nowrap;">+ Register Trust</button>
+            </div>
+
+            <label for="shelterNameInput">Display Name</label>
+            <input type="text" id="shelterNameInput" placeholder="Your Shelter / Foundation Name" />
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label for="shelterFocusInput">Animal Focus</label>
+                <select id="shelterFocusInput">
+                  <option value="All Animals">All Animals</option>
+                  <option value="Dogs Only">Dogs Only</option>
+                  <option value="Cats Only">Cats Only</option>
+                </select>
+              </div>
+              <div>
+                <label for="shelterLocationInput">City / State</label>
+                <input type="text" id="shelterLocationInput" placeholder="Selangor" />
+              </div>
+            </div>
+
+            <label for="shelterPhoneInput">Public Rescue Hotline / WhatsApp (shown to donors &amp; SOS alerts)</label>
+            <input type="text" id="shelterPhoneInput" placeholder="e.g. +60 12-345 6789" />
+
+            <label for="shelterBioInput">About / Rescue Mission (shown publicly to donors)</label>
+            <textarea id="shelterBioInput" style="min-height:66px;" placeholder="Describe your shelter, rescue operations, and transparency policy…"></textarea>
+
+            <label for="shelterPhotoInput">Upload Shelter Logo / Cover Photo (stored locally, $0 server)</label>
+            <input type="file" id="shelterPhotoInput" accept="image/*" style="font-size:0.8rem;" />
+
+            <label for="trustRegInput">Official Trust / NGO Registration No. (Required for Level 2–3)</label>
+            <input type="text" id="trustRegInput" placeholder="e.g. PPM-001-10-12345 (ROS / Charity Reg ID)" />
+
+            <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+              <strong style="font-size:0.84rem;color:var(--brand-dark);">💳 Stripe Configuration (Cards &amp; Online Payments — $0/mo)</strong>
+              <label for="stripeIdInput">Stripe Connected Account ID (<code>acct_...</code>)</label>
+              <input type="text" id="stripeIdInput" placeholder="acct_1DemoShelterMY" />
+
+              <label for="stripePkInput">Stripe Publishable Key (<code>pk_test_...</code> or <code>pk_live_...</code>)</label>
+              <input type="text" id="stripePkInput" placeholder="pk_test_51ExampleKeyOnly..." />
+            </div>
+
+            <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+              <strong style="font-size:0.84rem;color:var(--brand-dark);">🌐 PayPal Configuration (Global Online Wallet — $0/mo)</strong>
+              <label for="paypalEmailInput">PayPal Business Account Email (separate field — used for Donate link)</label>
+              <input type="text" id="paypalEmailInput" placeholder="donations@yourfoundation.org" />
+
+              <label for="paypalIdInput">PayPal Merchant ID or SDK Client ID (optional for JS SDK checkout)</label>
+              <input type="text" id="paypalIdInput" placeholder="MERCHANTID123 or AV...client-id..." />
+            </div>
+
+            <div id="gwValidationMsg" style="font-size:0.78rem;margin-top:8px;min-height:18px;line-height:1.45;"></div>
+            <div id="paypalLinkPreview" style="margin-top:6px;font-size:0.78rem;"></div>
+
+            <div style="display:flex;gap:12px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+              <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="docsVerifiedChk" /> NGO / PetFinder Docs Verified
+              </label>
+              <label style="margin:0;display:flex;align-items:center;gap:6px;">
+                Proof Receipts:
+                <input type="number" id="receiptsInput" min="0" max="20" value="0" style="width:68px;padding:5px 8px;" />
+              </label>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+              <button class="btn btn-brand" id="saveShelterConnBtn">Save Profile &amp; Verify</button>
+              <button class="btn btn-outline" id="disconnectStripeBtn">Disconnect Stripe</button>
+              <button class="btn btn-outline" id="disconnectPaypalBtn">Disconnect PayPal</button>
+              <button class="btn btn-outline" id="clearReportsBtn">Reset Scam Reports</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h3>Live Escrow &amp; Trust-Tier Status</h3>
+                <span id="trustTierBadge" class="tier-pill tier-0">Level 0</span>
+              </div>
+
+              <div id="escrowSummaryBox" class="result-banner" style="margin-top:10px;"></div>
+
+              <div class="tier-track" id="tierTrack">
+                <div class="tier-step" data-t="0"><strong>0/3 Unverified</strong><br/>Lowest • 0% instant<br/>100% Escrow</div>
+                <div class="tier-step" data-t="1"><strong>1/3 Basic</strong><br/>20% / max <span id="capL1">$33.75</span><br/>ID connected</div>
+                <div class="tier-step" data-t="2"><strong>2/3 Verified</strong><br/>50% / max <span id="capL2">$337.50</span><br/>Docs + 2 proofs</div>
+                <div class="tier-step" data-t="3"><strong>3/3 Highest Trust</strong><br/>85% / max <span id="capL3">$1,125</span><br/>Audited NGO</div>
+              </div>
+            </div>
+
+            <!-- ADD / MANAGE DOGS & CATS -->
+            <div class="card">
+              <h3>+ Add Rescue Pet (Dog / Cat)</h3>
+              <p style="font-size:0.8rem;color:var(--muted);">New pets are instantly scored by our in-browser ML engine and appear live in Tabs 1–4.</p>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                  <label for="newPetName">Pet Name</label>
+                  <input type="text" id="newPetName" placeholder="e.g. Bella" />
+                </div>
+                <div>
+                  <label for="newPetSpecies">Species</label>
+                  <select id="newPetSpecies">
+                    <option value="Dog">Dog</option>
+                    <option value="Cat">Cat</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="newPetAge">Age (months)</label>
+                  <input type="number" id="newPetAge" min="1" max="240" value="24" />
+                </div>
+                <div>
+                  <label for="newPetColor">Coat Color</label>
+                  <select id="newPetColor">
+                    <option value="1">Black</option>
+                    <option value="2">Brown / Cinnamon</option>
+                    <option value="3">Golden / Orange</option>
+                    <option value="4">Grey</option>
+                    <option value="5">Cream</option>
+                    <option value="7">White</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="newPetSize">Size</label>
+                  <select id="newPetSize">
+                    <option value="1">Small</option>
+                    <option value="2" selected>Medium</option>
+                    <option value="3">Large</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="newPetHealth">Health Status</label>
+                  <select id="newPetHealth">
+                    <option value="1">Healthy</option>
+                    <option value="2">Minor Injury</option>
+                    <option value="3">Serious Medical Need</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;font-size:0.82rem;">
+                <label style="margin:0;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="newPetVax" /> Vaccinated</label>
+                <label style="margin:0;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="newPetDeworm" /> Dewormed</label>
+                <label style="margin:0;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="newPetSteril" /> Sterilized</label>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:6px;">
+                <div>
+                  <label for="newPetCustomNeed">Optional Custom Vet Need (e.g. X-Ray, Eye Drops)</label>
+                  <input type="text" id="newPetCustomNeed" placeholder="Leave blank for AI auto-estimate" />
+                </div>
+                <div>
+                  <label for="newPetCustomCost">Est. Cost (MYR base, optional)</label>
+                  <input type="number" id="newPetCustomCost" min="0" step="1" placeholder="e.g. 120" />
+                </div>
+              </div>
+
+              <label for="newPetDesc">Description</label>
+              <textarea id="newPetDesc" style="min-height:66px;" placeholder="Share personality, health notes, and how to adopt…"></textarea>
+
+              <label for="newPetPhoto">Pet Photo (optional — checked by AI Photo Coach &amp; Duplicate Guard)</label>
+              <input type="file" id="newPetPhoto" accept="image/*" style="font-size:0.8rem;" />
+              <div id="photoCoachBox" style="font-size:0.78rem;margin-top:6px;display:none;" class="result-banner"></div>
+
+              <button type="button" class="btn btn-primary" id="addPetBtn" style="width:100%;margin-top:12px;">Score with AI &amp; Publish Pet Live</button>
+              <div id="customPetsList" style="margin-top:10px;font-size:0.82rem;"></div>
+            </div>
+
+            <div class="card">
+              <h3>🚨 Emergency Rescue Alerts (Street SOS)</h3>
+              <p style="font-size:0.8rem;color:var(--muted);">Live accident/injury alerts submitted by citizens via the <strong>Rescue SOS</strong> button.</p>
+              <div id="sosInbox" style="margin-top:8px;font-size:0.82rem;"></div>
+            </div>
+
+            <div class="card">
+              <h3>🏡 Incoming Adoption Requests</h3>
+              <p style="font-size:0.8rem;color:var(--muted);">Submitted by visitors clicking <strong>Adopt Me</strong> on pet cards (zero charge — direct inquiry to shelter).</p>
+              <div id="adoptionInbox" style="margin-top:8px;font-size:0.82rem;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- DUAL-GATEWAY DONATION CHECKOUT MODAL -->
+  <div class="modal-backdrop" id="checkoutModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="ckTitle">Donate via Safe Escrow</h3>
+        <button id="ckClose" style="background:none;border:none;font-size:1.3rem;cursor:pointer;">×</button>
+      </div>
+      <p id="ckSubtitle" style="font-size:0.84rem;color:var(--muted);margin:6px 0 10px;"></p>
+
+      <label>Pick a Quick Care Amount — or Enter ANY Amount</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;" id="ckAmountChips"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+        <label for="ckCustomAmount" style="margin:0;white-space:nowrap;font-size:0.8rem;" id="ckCustomLabel">Custom (USD):</label>
+        <input type="number" id="ckCustomAmount" min="0.01" step="any" placeholder="0.01 or any amount…" style="flex:1;" />
+      </div>
+      <p style="font-size:0.72rem;color:var(--muted);margin:-4px 0 10px;">Every cent helps — no minimum or maximum limit in our care ledger. <em>(Note: live card processors like Stripe apply their own small minimum per charge, e.g. ~$0.50, or pool tiny gifts.)</em></p>
+
+      <label>Choose Free-to-Integrate Gateway (Sandbox Demo)</label>
+      <div class="gw-grid">
+        <button type="button" class="gw-card active" data-gw="stripe">
+          <strong>💳 Stripe (Cards &amp; Online)</strong>
+          <div style="font-size:0.74rem;color:var(--muted);">Credit/Debit cards, Apple Pay, Google Pay &amp; online checkout</div>
+        </button>
+        <button type="button" class="gw-card" data-gw="paypal">
+          <strong>🌐 PayPal (Global Wallet)</strong>
+          <div style="font-size:0.74rem;color:var(--muted);">International transfers &amp; donor-protected online wallet</div>
+        </button>
+      </div>
+      <button type="button" class="gw-card" data-gw="bank" style="width:100%;margin-bottom:10px;">
+        <strong>🏦 Direct Bank / DuitNow QR (0% Fee Option)</strong>
+        <div style="font-size:0.74rem;color:var(--muted);">Shown for verified Level 2–3 shelters only</div>
+      </button>
+
+      <div id="ckEscrowBreakdown" class="result-banner" style="font-size:0.8rem;margin-bottom:12px;"></div>
+      <button class="btn btn-primary" id="ckConfirmBtn" style="width:100%;">Confirm Escrow Donation (Demo)</button>
+    </div>
+  </div>
+
+  <!-- OPTIONAL DONOR ACCOUNT & PERSONAL IMPACT HISTORY MODAL -->
+  <div class="modal-backdrop" id="donorModal">
+    <div class="modal" style="max-width:540px;max-height:86vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="dnModalTitle">Sign In</h3>
+        <button id="dnClose" style="background:none;border:none;font-size:1.3rem;cursor:pointer;">×</button>
+      </div>
+      <p style="font-size:0.8rem;color:var(--muted);margin:4px 0 12px;">
+        Sign in to view your <strong>complete impact history</strong> — every pet you’ve funded (donations &amp; escrow receipts), adoption requests sent, and free youth bio edits completed. <em>(Optional: guests can still help anytime without signing in.)</em>
+      </p>
+
+      <div id="dnAuthMsg" class="result-banner" style="display:none;margin-bottom:10px;font-size:0.8rem;"></div>
+
+      <!-- Logged-out view -->
+      <div id="dnAuthView">
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <button type="button" class="chip active" data-dnmode="login">Log In</button>
+          <button type="button" class="chip" data-dnmode="signup">Create Free Account</button>
+          <button type="button" class="chip" data-dnmode="forgot">Forgot Password</button>
+        </div>
+        <div id="dnCredentialsWrap">
+          <div id="dnNameWrap" style="display:none;">
+            <label for="dnNameInput">Your Name</label>
+            <input type="text" id="dnNameInput" placeholder="e.g. Priya Sharma" />
+          </div>
+          <label for="dnEmailInput">Email</label>
+          <input type="text" id="dnEmailInput" placeholder="you@example.com" />
+          <label for="dnPassInput">Password (min 6 characters)</label>
+          <input type="password" id="dnPassInput" placeholder="••••••" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fdfcfa;font-size:0.9rem;" />
+          <button type="button" class="btn btn-brand" id="dnAuthSubmitBtn" style="width:100%;margin-top:12px;">Log In &amp; View My History</button>
+        </div>
+        <div id="dnForgotWrap" style="display:none;">
+          <label for="dnForgotEmail">Registered Donor Email</label>
+          <input type="text" id="dnForgotEmail" placeholder="you@example.com" />
+          <button type="button" class="btn btn-outline" id="dnSendResetBtn" style="margin-top:10px;">Send 6-Digit Reset Code (Demo)</button>
+          <div id="dnResetCodeStep" style="display:none;margin-top:10px;">
+            <label for="dnResetCode">Enter 6-Digit Code</label>
+            <input type="text" id="dnResetCode" placeholder="123456" />
+            <label for="dnResetNewPass">New Password (min 6 characters)</label>
+            <input type="password" id="dnResetNewPass" placeholder="••••••" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fdfcfa;font-size:0.9rem;" />
+            <button type="button" class="btn btn-brand" id="dnConfirmResetBtn" style="width:100%;margin-top:12px;">Update Password</button>
+          </div>
+        </div>
+        <p style="font-size:0.72rem;color:var(--muted);margin-top:8px;">
+          Local-first demo store (live production syncs across devices via backend DB).
+        </p>
+      </div>
+
+      <!-- Logged-in History Dashboard -->
+      <div id="dnHistoryView" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:var(--brand-soft);margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong id="dnUserLabel">—</strong>
+            <div style="font-size:0.74rem;color:var(--brand-dark);" id="dnUserStats">—</div>
+          </div>
+          <button type="button" class="btn btn-outline" id="dnLogoutBtn" style="padding:6px 12px;font-size:0.78rem;">Log Out</button>
+        </div>
+        <h4 style="font-size:0.86rem;margin-bottom:6px;">Your Complete Activity Ledger</h4>
+        <div id="dnLedgerList" style="font-size:0.82rem;display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADOPTION REQUEST MODAL (FREE — NO PAYMENT CHARGED) -->
+  <div class="modal-backdrop" id="adoptModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="adTitle">🏡 Apply to Adopt</h3>
+        <button id="adClose" style="background:none;border:none;font-size:1.3rem;cursor:pointer;">×</button>
+      </div>
+      <p id="adSubtitle" style="font-size:0.84rem;color:var(--muted);margin:6px 0 10px;">Sending an adoption request is <strong>free</strong> — no payment is charged here.</p>
+      <label for="adName">Your Full Name</label>
+      <input type="text" id="adName" placeholder="e.g. Aarav Patel" />
+      <label for="adContact">Email or WhatsApp Number</label>
+      <input type="text" id="adContact" placeholder="you@example.com or +60..." />
+      <label for="adHome">Living Space</label>
+      <select id="adHome">
+        <option>House with yard</option>
+        <option>Apartment / Condo (pet-friendly)</option>
+        <option>Shared home / Family residence</option>
+      </select>
+      <label for="adNote">Short Note to the Shelter</label>
+      <textarea id="adNote" style="min-height:66px;" placeholder="Share your pet experience or best time to meet…"></textarea>
+      <div style="display:flex;gap:10px;margin-top:12px;">
+        <button type="button" class="btn btn-brand" id="adSubmitBtn" style="flex:1;">Send Adoption Request (Free)</button>
+        <button type="button" class="btn btn-outline" id="adCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMERGENCY STREET-RESCUE SOS MODAL -->
+  <div class="modal-backdrop" id="sosModal" role="dialog" aria-label="Emergency Street-Rescue SOS">
+    <div class="modal" style="max-width:520px;max-height:88vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>🚨 Emergency Street-Rescue SOS</h3>
+        <button id="sosClose" style="background:none;border:none;font-size:1.3rem;cursor:pointer;">×</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--muted);margin:6px 0 10px;">
+        Found an injured, accident-hit, or sick stray animal? Send an instant rescue alert with photo &amp; location straight to nearby shelters in our <strong>Trust Portal</strong>.
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label for="sosUrgency">Urgency Level</label>
+          <select id="sosUrgency">
+            <option value="CRITICAL">🔴 Critical (Accident / Bleeding)</option>
+            <option value="URGENT">🟠 Urgent (Injured / Sick)</option>
+            <option value="SHELTER">🟡 Needs Shelter (Abandoned)</option>
+          </select>
+        </div>
+        <div>
+          <label for="sosSpecies">Animal Type</label>
+          <select id="sosSpecies">
+            <option value="Dog">Dog</option>
+            <option value="Cat">Cat</option>
+            <option value="Other">Other Animal</option>
+          </select>
+        </div>
+      </div>
+      <label for="sosShelter">Notify Shelter</label>
+      <select id="sosShelter"></select>
+
+      <label for="sosLocation">Exact Location / Landmark</label>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="sosLocation" placeholder="Street name, junction, landmark…" style="flex:1;" />
+        <button type="button" class="btn btn-outline" id="sosGpsBtn" style="white-space:nowrap;padding:9px 11px;font-size:0.8rem;">📍 Use GPS</button>
+      </div>
+      <div id="sosGpsStatus" style="font-size:0.74rem;color:var(--muted);margin-top:4px;"></div>
+
+      <label for="sosPhoto">Photo of Animal (optional, stored locally)</label>
+      <input type="file" id="sosPhoto" accept="image/*" style="font-size:0.8rem;" />
+
+      <label for="sosNote">Condition Details</label>
+      <textarea id="sosNote" style="min-height:62px;" placeholder="e.g. Hit by scooter near bus stop, limping, friendly…"></textarea>
+
+      <label for="sosContact">Your Phone / WhatsApp (so rescuers can reach you)</label>
+      <input type="text" id="sosContact" placeholder="+60... or +91..." />
+
+      <div style="display:flex;gap:10px;margin-top:12px;">
+        <button type="button" class="btn btn-primary" id="sosSubmitBtn" style="flex:1;">Send Emergency Rescue Alert</button>
+        <button type="button" class="btn btn-outline" id="sosCancelBtn">Cancel</button>
+      </div>
+      <p style="font-size:0.72rem;color:#8c2810;margin-top:8px;">
+        Demo mode saves alerts locally in Trust Portal. For real life-threatening emergencies, always contact your nearest emergency vet or SPCA hotline directly.
+      </p>
+    </div>
+  </div>
+
+  <!-- REPORT SUSPICIOUS SHELTER MODAL -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="rpTitle">🚩 Report Suspicious Shelter</h3>
+        <button id="rpClose" style="background:none;border:none;font-size:1.3rem;cursor:pointer;">×</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--muted);margin:6px 0;">
+        Protect donors from fraud. Once a shelter reaches <strong>3 independent reports</strong>, TrustShield automatically <strong>freezes all escrow payouts</strong> pending manual audit.
+      </p>
+      <label for="rpReason">Reason</label>
+      <select id="rpReason">
+        <option>Fake rescue / scam account</option>
+        <option>Stolen or duplicate pet photos</option>
+        <option>Funds not used for animal care</option>
+        <option>Unreachable shelter / fake address</option>
+      </select>
+      <label for="rpNote">Details (optional)</label>
+      <textarea id="rpNote" style="min-height:70px;" placeholder="Share evidence or link…"></textarea>
+      <div style="display:flex;gap:10px;margin-top:12px;">
+        <button class="btn btn-primary" id="rpSubmitBtn" style="flex:1;">Submit Fraud Report</button>
+        <button class="btn btn-outline" id="rpCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reactive Floating Emotional Puppy Mascot (click opens Kopi AI Helper!) -->
+  <div class="kopi-drawer" id="kopiDrawer" role="dialog" aria-label="Kopi AI Helper">
+    <div class="kopi-head">
+      <div>
+        <strong style="font-size:0.92rem;">🐶 Kopi AI Helper</strong>
+        <div style="font-size:0.7rem;opacity:0.86;">Instant local guide • $0 server cost</div>
+      </div>
+      <button type="button" id="kopiClose" aria-label="Close helper" style="background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div class="kopi-quick">
+      <button type="button" data-kcmd="about">ℹ️ About This Site</button>
+      <button type="button" data-kcmd="urgent">🐶 Most Urgent Pet</button>
+      <button type="button" data-kcmd="free">💛 Help for Free</button>
+      <button type="button" data-kcmd="safe">🔒 Is Money Safe?</button>
+      <button type="button" data-kcmd="report">🚩 Report Scam / Bug</button>
+      <button type="button" data-kcmd="admin">🏥 Trust Portal</button>
+    </div>
+    <div class="kopi-body" id="kopiMessages">
+      <div class="kopi-msg bot">Woof! Help me reach a warm home 💛 Ask me anything — find a pet, donate safely, report a problem, or learn how free youth edits work!</div>
+    </div>
+    <form class="kopi-input-row" id="kopiForm">
+      <input type="text" id="kopiInput" placeholder="Ask Kopi (e.g. Kopi, donate, scam, INR)…" autocomplete="off" />
+      <button type="submit" class="btn btn-brand" style="padding:8px 12px;">Ask</button>
+    </form>
+  </div>
+
+  <aside class="mascot-buddy" id="mascotBuddy" aria-live="polite">
+    <div class="mascot-bubble" id="mascotBubble">Woof! Help me reach home 🥺</div>
+    <div style="position:relative;">
+      <button type="button" class="mascot-close" id="mascotClose" aria-label="Hide beagle puppy" title="Hide">×</button>
+      <button type="button" class="mascot-btn beagle-btn" id="mascotBtn" aria-label="Tap beagle puppy to open Kopi AI Helper">
+        <img src="assets/beagle_puppy.png" alt="PawPulse Care beagle puppy resting" class="beagle-img beagle-rest-img" />
+        <img src="assets/beagle_puppy_woof.png" alt="PawPulse Care beagle puppy saying Woof!" class="beagle-img beagle-woof-img" />
+      </button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data/furforward_bundle.js"></script>
+  <script src="engine.js"></script>
+  <script src="payments.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

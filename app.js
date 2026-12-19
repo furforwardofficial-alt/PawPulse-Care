@@ -1,0 +1,1810 @@
+(async function () {
+  let bundle = null;
+  let bundleBytes = 0;
+
+  async function loadInitialBundle() {
+    if (window.location.protocol !== "file:") {
+      try {
+        const res = await fetch("data/furforward_bundle.json");
+        if (res.ok) {
+          const text = await res.text();
+          bundleBytes = text.length;
+          return JSON.parse(text);
+        }
+      } catch (_) {
+        // Fall through to embedded JS bundle
+      }
+    }
+    if (window.FURFORWARD_DEFAULT_BUNDLE) {
+      const text = JSON.stringify(window.FURFORWARD_DEFAULT_BUNDLE);
+      bundleBytes = text.length;
+      return window.FURFORWARD_DEFAULT_BUNDLE;
+    }
+    throw new Error("No FurForward bundle found. Ensure data/furforward_bundle.js or data/furforward_bundle.json exists.");
+  }
+
+  try {
+    bundle = await loadInitialBundle();
+  } catch (err) {
+    document.getElementById("dataModeBadge").textContent = "Bundle Load Error";
+    document.getElementById("petGrid").innerHTML = `<div class="card"><strong>Could not load bundle:</strong> ${err.message}</div>`;
+    return;
+  }
+
+  const CUSTOM_PETS_KEY = "furforward_custom_pets_v1";
+  let customPets = [];
+  try {
+    const rawCP = JSON.parse(localStorage.getItem(CUSTOM_PETS_KEY) || "[]");
+    if (Array.isArray(rawCP)) customPets = rawCP;
+  } catch (_) {}
+  function saveCustomPets() {
+    try { localStorage.setItem(CUSTOM_PETS_KEY, JSON.stringify(customPets)); } catch (_) {}
+  }
+  function rebuildScoredPets() {
+    scoredPets = [...customPets, ...bundle.samplePets].map((p) => {
+      const scored = FurForwardEngine.predictPet(p, bundle);
+      if (p.shelterId) scored.shelterId = p.shelterId;
+      return scored;
+    });
+  }
+  let scoredPets = [];
+  rebuildScoredPets();
+
+  // Hide "Preview Mode" pill from Donor View so real visitors only see a clean app
+  const headerBadge = document.getElementById("dataModeBadge");
+  if (headerBadge && bundle.isDemoPreview) headerBadge.style.display = "none";
+
+  let judgeTechMode = false;
+  function updateHeader() {
+    document.getElementById("statBundleKB").textContent = (bundleBytes / 1024).toFixed(1) + " KB";
+    const badge = document.getElementById("dataModeBadge");
+    if (bundle.isDemoPreview) {
+      badge.textContent = "Preview Mode";
+      badge.className = "pill pill-coral";
+      document.getElementById("previewNotice").style.display = judgeTechMode ? "flex" : "none";
+    } else {
+      badge.textContent = `Live Model (${bundle.rowCount ? bundle.rowCount.toLocaleString() + " pets" : "trained"})`;
+      badge.className = "pill pill-green";
+      document.getElementById("previewNotice").style.display = "none";
+    }
+  }
+  updateHeader();
+
+  // Local-first Impact Wallet & Shelter Trust Registry (persisted in localStorage)
+  const ADOPTIONS_KEY = "furforward_adoptions_v1";
+  const DONOR_USERS_KEY = "furforward_donors_v1";
+  const DONOR_SESSION_KEY = "furforward_donor_session_v1";
+  const DONOR_HISTORY_KEY = "furforward_donor_history_v1";
+
+  let donorUsers = {};
+  let donorSession = null;
+  let donorHistory = [];
+  try { donorUsers = JSON.parse(localStorage.getItem(DONOR_USERS_KEY) || "{}") || {}; } catch (_) {}
+  try { donorSession = JSON.parse(localStorage.getItem(DONOR_SESSION_KEY) || "null"); } catch (_) {}
+  try { donorHistory = JSON.parse(localStorage.getItem(DONOR_HISTORY_KEY) || "[]") || []; } catch (_) {}
+
+  function saveDonorState() {
+    try {
+      localStorage.setItem(DONOR_USERS_KEY, JSON.stringify(donorUsers));
+      if (donorSession) localStorage.setItem(DONOR_SESSION_KEY, JSON.stringify(donorSession));
+      else localStorage.removeItem(DONOR_SESSION_KEY);
+      localStorage.setItem(DONOR_HISTORY_KEY, JSON.stringify(donorHistory));
+    } catch (_) {}
+  }
+
+  function recordDonorEvent(ev) {
+    donorHistory.unshift({
+      ...ev,
+      userEmail: donorSession ? donorSession.email : "guest",
+      at: new Date().toLocaleString(),
+    });
+    saveDonorState();
+    updateDonorHeaderBtn();
+  }
+
+  function simpleHash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return "dh_" + (h >>> 0).toString(16).padStart(8, "0");
+  }
+
+  function updateDonorHeaderBtn() {
+    const btn = document.getElementById("donorAccountBtn");
+    const circle = document.getElementById("donorAvatarCircle");
+    const cap = document.getElementById("donorAvatarCaption");
+    if (!btn) return;
+    if (donorSession) {
+      const displayName = donorSession.name || donorSession.email.split("@")[0];
+      if (circle) {
+        circle.textContent = displayName.trim().charAt(0).toUpperCase();
+        circle.classList.add("signed-in");
+      }
+      if (cap) cap.textContent = displayName.trim().split(" ")[0].slice(0, 10);
+      btn.title = `${displayName} • Donor History`;
+    } else {
+      if (circle) {
+        circle.textContent = "👤";
+        circle.classList.remove("signed-in");
+      }
+      if (cap) cap.textContent = "Donor/User";
+      btn.title = "Donor/User Sign In";
+    }
+  }
+  updateDonorHeaderBtn();
+
+  const ADOPTED_KEY = "furforward_adopted_v1";
+  let adoptedPetIds = new Set();
+  try {
+    const rawIds = JSON.parse(localStorage.getItem(ADOPTED_KEY) || "[]");
+    if (Array.isArray(rawIds)) adoptedPetIds = new Set(rawIds);
+  } catch (_) {}
+  function saveAdoptedIds() {
+    try { localStorage.setItem(ADOPTED_KEY, JSON.stringify([...adoptedPetIds])); } catch (_) {}
+  }
+
+  let adoptions = [];
+  try {
+    const rawAd = JSON.parse(localStorage.getItem(ADOPTIONS_KEY) || "[]");
+    if (Array.isArray(rawAd)) adoptions = rawAd;
+  } catch (_) {}
+  function saveAdoptions() {
+    try { localStorage.setItem(ADOPTIONS_KEY, JSON.stringify(adoptions)); } catch (_) {}
+  }
+
+  let totalRM = 0, totalDays = 0;
+  const fundedSet = new Set();
+  const STORAGE_KEY = "furforward_shelters_v1";
+  function defaultShelters() {
+    return {
+      "selangor-rescue": { id: "selangor-rescue", name: "Selangor Rescue (SPCA Demo)", phone: "+60 3-4256 5312", animalFocus: "All Animals", location: "Selangor", bio: "Registered shelter rescuing stray dogs and cats across Selangor with monthly vet audits.", logoDataUrl: "", trustRegNo: "ROS-PPM-001-10-DEMO", stripeId: "acct_1SelangorDemoMY", stripePk: "pk_test_51DemoSelangorKey001", paypalEmail: "selangor@rescue.example", paypalId: "MERCHANT_SEL_001", docsVerified: true, receipts: 7, reports: 0, raisedRM: 1420 },
+      "kuala-lumpur-rescue": { id: "kuala-lumpur-rescue", name: "KL Stray Care", phone: "+60 12-301 4455", animalFocus: "Cats Only", location: "Kuala Lumpur", bio: "Volunteer cat rescue & sterilization collective in Kuala Lumpur.", logoDataUrl: "", trustRegNo: "ROS-PPM-004-14-DEMO", stripeId: "acct_1KLDemoMY", stripePk: "", paypalEmail: "klcare@rescue.example", paypalId: "MERCHANT_KL_002", docsVerified: true, receipts: 3, reports: 0, raisedRM: 680 },
+      "penang-rescue": { id: "penang-rescue", name: "Penang Paws Haven", phone: "+60 4-281 6559", animalFocus: "Dogs Only", location: "Penang", bio: "Fostering senior and overlooked dogs awaiting forever homes.", logoDataUrl: "", trustRegNo: "", stripeId: "acct_1PenangDemoMY", stripePk: "", paypalEmail: "", paypalId: "", docsVerified: false, receipts: 1, reports: 0, raisedRM: 320 },
+      "johor-rescue": { id: "johor-rescue", name: "Johor Safe Paws", phone: "+60 17-788 2210", animalFocus: "All Animals", location: "Johor", bio: "Emergency stray rescue & medical triage.", logoDataUrl: "", trustRegNo: "", stripeId: "", stripePk: "", paypalEmail: "johor@rescue.example", paypalId: "", docsVerified: false, receipts: 0, reports: 1, raisedRM: 190 },
+      "perak-rescue": { id: "perak-rescue", name: "Perak New Account", phone: "", animalFocus: "All Animals", location: "Perak", bio: "Newly registered shelter pending verification.", logoDataUrl: "", trustRegNo: "", stripeId: "", stripePk: "", paypalEmail: "", paypalId: "", docsVerified: false, receipts: 0, reports: 0, raisedRM: 80 },
+      "melaka-rescue": { id: "melaka-rescue", name: "Melaka Community Feeder", phone: "+60 16-550 9012", animalFocus: "Dogs Only", location: "Melaka", bio: "Local feeder network supporting community dogs.", logoDataUrl: "", trustRegNo: "", stripeId: "acct_1MelakaDemoMY", stripePk: "", paypalEmail: "", paypalId: "", docsVerified: false, receipts: 1, reports: 0, raisedRM: 210 },
+    };
+  }
+  let shelters = defaultShelters();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (saved && typeof saved === "object") shelters = { ...shelters, ...saved };
+  } catch (_) {}
+  function saveShelters() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(shelters)); } catch (_) {}
+  }
+  function getShelter(id) {
+    if (!shelters[id]) {
+      shelters[id] = { id, name: id.replace(/-/g, " "), stripeId: "", paypalId: "", docsVerified: false, receipts: 0, reports: 0, raisedRM: 0 };
+    }
+    return shelters[id];
+  }
+
+  // Multi-currency display helper (zero-API local FX preview; defaults to USD so global donors understand instantly)
+  const CURRENCY_KEY = "furforward_currency_v2";
+  let currentCurrency = "USD";
+  try {
+    const savedCur = localStorage.getItem(CURRENCY_KEY);
+    if (savedCur && FurForwardPayments.FX_FROM_MYR[savedCur]) currentCurrency = savedCur;
+  } catch (_) {}
+  function fmt(rm) { return FurForwardPayments.formatFromMYR(rm, currentCurrency); }
+
+  const currencySelect = document.getElementById("currencySelect");
+  if (currencySelect) currencySelect.value = currentCurrency;
+
+  function launchHeartBurst() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const icons = ["💛", "🐾", "❤️", "✨", "🐶"];
+    const baseX = window.innerWidth * 0.5;
+    const baseY = window.innerHeight * 0.62;
+    icons.forEach((icon, i) => {
+      const el = document.createElement("span");
+      el.className = "burst-heart";
+      el.textContent = icon;
+      el.style.left = (baseX + (i - 2) * 32) + "px";
+      el.style.top = baseY + "px";
+      el.style.setProperty("--dx", ((i - 2) * 28) + "px");
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1500);
+    });
+  }
+
+  function celebrateMascot(msg) {
+    const buddy = document.getElementById("mascotBuddy");
+    const bubble = document.getElementById("mascotBubble");
+    if (!buddy || !bubble) return;
+    buddy.classList.remove("happy");
+    void buddy.offsetWidth;
+    buddy.classList.add("happy", "looking");
+    bubble.textContent = msg;
+    setTimeout(() => {
+      buddy.classList.remove("happy", "looking");
+      bubble.textContent = `Woof! ${totalDays.toFixed(1)} happier days unlocked 💛`;
+    }, 5500);
+  }
+
+  function addImpact(rm, days, msg) {
+    totalRM += rm;
+    totalDays += days;
+    refreshImpactWallet();
+    launchHeartBurst();
+    celebrateMascot(`Woof! Thank you! ${fmt(rm)} unlocked ~${days} closer days to home! 💛`);
+    showToast(msg);
+  }
+  function refreshImpactWallet() {
+    document.getElementById("impactWallet").textContent = `Impact Unlocked: ${fmt(totalRM)} (${totalDays.toFixed(1)} days)`;
+  }
+  refreshImpactWallet();
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // TAB 1: Rescue Unlock Hub
+  let currentFilter = "all";
+  function renderPets() {
+    const grid = document.getElementById("petGrid");
+    let list = scoredPets.filter((p) => !adoptedPetIds.has(p.id));
+    if (currentFilter === "vulnerable") list = list.filter((p) => p.vulnerable);
+    if (currentFilter === "highroi") list.sort((a, b) => (b.bestPaidUnlock || b.bestUnlock).roi - (a.bestPaidUnlock || a.bestUnlock).roi);
+
+    grid.innerHTML = list.map((p) => {
+      const done = fundedSet.has(p.id);
+      const u = p.bestPaidUnlock || p.bestUnlock;
+      const riskPct = Math.round(p.longStayProb * 100);
+      const sh = getShelter(p.shelterId);
+      const tr = FurForwardEngine.computeTrustTier(sh);
+      const tierClass = tr.frozen ? "tier-0" : `tier-${tr.level}`;
+      const tierShort = tr.frozen ? "FROZEN" : (tr.level === 3 ? "Trust 3/3 ★" : tr.level === 2 ? "Trust 2/3 ✓" : tr.level === 1 ? "Trust 1/3" : "Trust 0/3");
+      const avatarHtml = p.photoDataUrl
+        ? `<img src="${p.photoDataUrl}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;" />`
+        : (p.emoji || (p.species === "Dog" ? "🐕" : "🐈"));
+      const billParts = [];
+      const vaxItem = (p.unlocks || []).find((x) => x.key === "vaccinated");
+      const sterItem = (p.unlocks || []).find((x) => x.key === "sterilized");
+      if (vaxItem) billParts.push(`Vaccine (${fmt(vaxItem.costRM)})`);
+      if (sterItem) billParts.push(`Sterilize (${fmt(sterItem.costRM)})`);
+      if (p.customNeed && p.customCostRM > 0) billParts.push(`${p.customNeed} (${fmt(p.customCostRM)})`);
+      billParts.push(`Food (${fmt(p.dailyCareRM)}/day)`);
+      const careBillLine = billParts.join(" + ");
+      return `
+        <article class="card">
+          <div class="card-top">
+            <div class="pet-title">
+              <div class="pet-avatar" style="overflow:hidden;">${avatarHtml}</div>
+              <div>
+                <div class="pet-name">${p.name}</div>
+                <div class="pet-meta">${p.species} • ${p.ageMonths}m • ${p.colorLabel || "Mixed"} • ${p.location || sh.location || "Malaysia"}</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              ${p.vulnerable ? `<span class="pill pill-coral">Vulnerable</span>` : `<span class="pill pill-green">Active</span>`}
+              <span class="tier-pill ${tierClass}" title="${tr.label}">${tierShort}</span>
+            </div>
+          </div>
+          <div>
+            <div class="bar-label"><span>Long-Stay Risk (100+ days)</span><span>${riskPct}% (~${p.expectedDays}d)</span></div>
+            <div class="meter"><span style="width:${riskPct}%"></span></div>
+          </div>
+          <p style="font-size:0.84rem;color:#4f5e58;">${p.description}</p>
+          <div style="display:flex;align-items:center;gap:8px;font-size:0.76rem;color:var(--muted);">
+            <span style="width:22px;height:22px;border-radius:999px;overflow:hidden;background:var(--surface-alt);display:grid;place-items:center;border:1px solid var(--border);flex-shrink:0;">
+              ${sh.logoDataUrl ? `<img src="${sh.logoDataUrl}" alt="${sh.name}" style="width:100%;height:100%;object-fit:cover;" />` : "🏥"}
+            </span>
+            <span style="font-weight:700;color:var(--ink);">${sh.name}</span>
+          </div>
+          <div class="unlock-box">
+            <div class="u-title">💛 Real Care Needed • ${u.roi}× Impact</div>
+            <div class="u-val">${u.title} — ${fmt(u.costRM)}</div>
+            <div class="u-sub"><strong>AI Care Bill:</strong> ${careBillLine}</div>
+            <div class="u-sub" style="margin-top:2px;"><strong>1 Meal:</strong> ${fmt(p.dailyCareRM / 2)} • <strong>Full Wait (~${p.expectedDays}d):</strong> ${fmt(p.fullCareTargetRM + (p.customCostRM || 0))}</div>
+            <div class="u-sub" style="margin-top:3px;">Give <strong>any amount</strong> (from 1¢ up!) • Est. ${u.daysSaved} fewer waiting days.</div>
+            ${p.needsStoryHelp ? `<div class="u-sub" style="margin-top:4px;">No spare cash? <button type="button" data-goto-youth="${p.id}" style="background:none;border:none;color:var(--brand-dark);font-weight:800;text-decoration:underline;cursor:pointer;font-size:0.75rem;padding:0;">Help for FREE — improve ${p.name}'s bio (30s) →</button></div>` : ""}
+          </div>
+          <div class="card-actions" style="flex-wrap:nowrap;">
+            <button class="btn btn-brand" style="flex:1;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-adopt="${p.id}">🏡 Adopt Me</button>
+            <button class="btn ${tr.frozen ? "btn-done" : (done ? "btn-done" : "btn-primary")}" style="flex:1;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-fund="${p.id}" ${tr.frozen ? "disabled" : ""}>
+              ${tr.frozen ? "⚠ Frozen" : (done ? "✓ Funded" : `💛 Fund (${fmt(u.costRM)}+)`)}
+            </button>
+            <button class="btn-share" data-share="${p.id}" title="Share ${p.name}'s direct link — raise funds for ${u.title} or help ${p.name} get adopted!" aria-label="Share ${p.name} for fundraising or adoption" style="padding:7px 9px;flex-shrink:0;">🔗</button>
+            <button class="btn-report" data-report="${p.shelterId}" data-petname="${p.name}" title="Report suspicious shelter" aria-label="Report shelter" style="padding:7px 9px;flex-shrink:0;">🚩</button>
+          </div>
+        </article>`;
+    }).join("");
+
+    grid.querySelectorAll("[data-share]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === btn.dataset.share);
+        if (pet) sharePetOrSite(pet);
+      });
+    });
+    grid.querySelectorAll("[data-goto-youth]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        goToTab("youth");
+        const sel = document.getElementById("youthPetSelect");
+        if (sel && Array.from(sel.options).some((o) => o.value === btn.dataset.gotoYouth)) {
+          sel.value = btn.dataset.gotoYouth;
+          loadYouthPet();
+        }
+        document.getElementById("tab-youth").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+    grid.querySelectorAll("[data-adopt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === btn.dataset.adopt);
+        if (pet) openAdoptModal(pet);
+      });
+    });
+    grid.querySelectorAll("[data-fund]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === btn.dataset.fund);
+        if (!pet) return;
+        openCheckout(pet);
+      });
+    });
+    grid.querySelectorAll("[data-report]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openReportModal(btn.dataset.report, btn.dataset.petname);
+      });
+    });
+  }
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      currentFilter = chip.dataset.filter;
+      renderPets();
+    });
+  });
+  renderPets();
+
+  // TAB 2: Shelter Twin Studio
+  let currentTwin = null;
+  function drawTwinCard(userPet, twinResult) {
+    const canvas = document.getElementById("twinCanvas");
+    const ctx = canvas.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 540, 360);
+    grad.addColorStop(0, "#0d594a");
+    grad.addColorStop(1, "#1e8b72");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 540, 360);
+
+    // Subtle accent circle
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.beginPath(); ctx.arc(470, 60, 110, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#fde6a2";
+    ctx.font = "700 13px Inter, system-ui, sans-serif";
+    ctx.fillText("PAWPULSE CARE • SHELTER TWIN MATCH", 28, 38);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 28px Inter, system-ui, sans-serif";
+    ctx.fillText(`${userPet.name}  ×  ${twinResult.pet.name}`, 28, 78);
+
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.font = "500 15px Inter, system-ui, sans-serif";
+    ctx.fillText(`${userPet.milestone}  •  ${Math.round(twinResult.matchScore * 100)}% trait match`, 28, 106);
+
+    // Left & right cards
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    roundRect(ctx, 28, 132, 228, 150, 16);
+    roundRect(ctx, 284, 132, 228, 150, 16);
+
+    ctx.fillStyle = "#1b2a26";
+    ctx.font = "700 12px Inter, system-ui, sans-serif";
+    ctx.fillText("YOUR PET", 48, 162);
+    ctx.fillText("SHELTER TWIN", 304, 162);
+
+    ctx.font = "800 22px Inter, system-ui, sans-serif";
+    ctx.fillText(userPet.name, 48, 196);
+    ctx.fillText(twinResult.pet.name, 304, 196);
+
+    ctx.font = "500 13px Inter, system-ui, sans-serif";
+    ctx.fillStyle = "#5a6a64";
+    ctx.fillText(`${userPet.species}, ${userPet.ageMonths} mo`, 48, 222);
+    ctx.fillText(`${twinResult.pet.species}, ${twinResult.pet.ageMonths} mo • ${twinResult.pet.location || "MY"}`, 304, 222);
+
+    ctx.fillStyle = "#0f6e5c";
+    ctx.font = "700 13px Inter, system-ui, sans-serif";
+    ctx.fillText("Sharing joy forward 💚", 48, 258);
+    const tUnlock = twinResult.pet.bestPaidUnlock || twinResult.pet.bestUnlock;
+    ctx.fillStyle = "#e45d3c";
+    ctx.fillText(`${tUnlock.title}`, 304, 258);
+
+    // Footer pill
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 14px Inter, system-ui, sans-serif";
+    ctx.fillText(`Twin Care: ${fmt(tUnlock.costRM)} saves ~${tUnlock.daysSaved} cage-days (${tUnlock.roi}× ROI)`, 28, 326);
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
+  }
+
+  function runTwinMatch() {
+    const userPet = {
+      name: document.getElementById("myPetName").value.trim() || "Buddy",
+      species: document.getElementById("myPetSpecies").value,
+      ageMonths: Number(document.getElementById("myPetAge").value) || 24,
+      colorCode: Number(document.getElementById("myPetColor").value),
+      maturitySize: Number(document.getElementById("myPetSize").value),
+      furLength: 2,
+      milestone: document.getElementById("myPetMilestone").value,
+    };
+    currentTwin = FurForwardEngine.matchShelterTwin(userPet, scoredPets);
+    drawTwinCard(userPet, currentTwin);
+    document.getElementById("twinMatchSummary").className = "result-banner pass";
+    const tpu = currentTwin.pet.bestPaidUnlock || currentTwin.pet.bestUnlock;
+    document.getElementById("twinMatchSummary").innerHTML =
+      `Matched <strong>${userPet.name}</strong> with <strong>${currentTwin.pet.name}</strong> (${Math.round(currentTwin.matchScore * 100)}% trait similarity) — celebrating your milestone can fund <strong>${tpu.title}</strong> for ${fmt(tpu.costRM)}.`;
+  }
+  document.getElementById("matchTwinBtn").addEventListener("click", runTwinMatch);
+  document.getElementById("downloadCardBtn").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.download = "pawpulse-care-twin-card.png";
+    a.href = document.getElementById("twinCanvas").toDataURL("image/png");
+    a.click();
+    showToast("Downloaded Twin Milestone Story Card!");
+  });
+  document.getElementById("giftTwinBtn").addEventListener("click", () => {
+    if (!currentTwin) return;
+    openCheckout(currentTwin.pet);
+  });
+  runTwinMatch();
+
+  // TAB 3: Skill-to-Sponsor Youth Loop
+  let weakPets = scoredPets.filter((p) => p.textQuality < 0.72);
+  const ySelect = document.getElementById("youthPetSelect");
+  function refreshYouthList() {
+    weakPets = scoredPets.filter((p) => p.textQuality < 0.72 && !adoptedPetIds.has(p.id));
+    if (!weakPets.length) weakPets = scoredPets.filter((p) => !adoptedPetIds.has(p.id)).slice(0, 6);
+    ySelect.innerHTML = weakPets.map((p) => `<option value="${p.id}">${p.name} (${p.species}, Quality ${Math.round(p.textQuality * 100)}%)</option>`).join("");
+    loadYouthPet();
+  }
+  let editStartTime = Date.now();
+  let recentActions = 0;
+
+  function loadYouthPet() {
+    const p = weakPets.find((x) => x.id === ySelect.value) || weakPets[0];
+    document.getElementById("origDescText").textContent = p.description;
+    document.getElementById("origScoreText").textContent = `Current NLP Quality: ${Math.round(p.textQuality * 100)}%`;
+    document.getElementById("editedDesc").value = "";
+    editStartTime = Date.now();
+  }
+  ySelect.addEventListener("change", loadYouthPet);
+  refreshYouthList();
+
+  setInterval(() => {
+    const sec = Math.floor((Date.now() - editStartTime) / 1000);
+    document.getElementById("dwellTimerText").textContent = `Editing dwell time: ${sec}s (TrustShield requires thoughtful human editing ≥ 8s)`;
+  }, 1000);
+
+  function showTrustResult(res) {
+    const box = document.getElementById("trustResult");
+    box.className = "result-banner " + (res.passed ? "pass" : "fail");
+    if (res.passed) {
+      const nlpLive = (bundle.nlpModel && FurForwardEngine.scoreWithTrainedNLP)
+        ? FurForwardEngine.scoreWithTrainedNLP(document.getElementById("editedDesc").value, bundle.nlpModel)
+        : null;
+      const nlpNote = nlpLive && nlpLive.matchedFast.length
+        ? `<br/><strong>Trained TF-IDF boost words:</strong> ${nlpLive.matchedFast.join(", ")} (pred. ~${nlpLive.predDays}d wait)`
+        : "";
+      box.innerHTML = `<strong>✓ Verified by TrustShield!</strong><br/>Estimated uplift: <strong>+${Math.round(res.qualityDelta * 100)}%</strong> story quality (~${res.daysSavedEst} cage-days saved).${nlpNote}<br/>Status: <strong>Queued for Shelter Admin Review</strong> (live listing is never auto-overwritten by strangers!).<br/>Corporate sponsor match eligible: <strong>${fmt(res.sponsorUnlockRM)}</strong> (zero cash spent by student!).`;
+      recordDonorEvent({ type: "bio", petName: (weakPets.find((x) => x.id === ySelect.value) || { name: "Pet" }).name, amountRM: res.sponsorUnlockRM, note: `Free 30s bio rewrite (+${Math.round(res.qualityDelta * 100)}% quality, queued for admin review)` });
+      addImpact(res.sponsorUnlockRM, res.daysSavedEst, `Queued for admin approval! Eligible sponsor match: ${fmt(res.sponsorUnlockRM)}`);
+    } else {
+      box.innerHTML = `<strong>✕ Blocked by TrustShield</strong><br/>Flags: ${res.flags.join(" • ")}.<br/>Sponsor match pool protected: <strong>${fmt(0)} released.</strong>`;
+      showToast("TrustShield blocked low-trust submission.");
+    }
+    document.getElementById("beforeQLabel").textContent = `${Math.round(res.beforeQ * 100)}%`;
+    document.getElementById("afterQLabel").textContent = `${Math.round(res.afterQ * 100)}%`;
+    document.getElementById("trustScoreLabel").textContent = `${res.trustScore}/100`;
+    document.getElementById("beforeQBar").style.width = `${Math.round(res.beforeQ * 100)}%`;
+    document.getElementById("afterQBar").style.width = `${Math.round(res.afterQ * 100)}%`;
+    document.getElementById("trustScoreBar").style.width = `${res.trustScore}%`;
+    document.getElementById("trustScoreBar").style.background = res.passed ? "#0f6e5c" : "#e45d3c";
+  }
+
+  document.getElementById("verifyEditBtn").addEventListener("click", () => {
+    const p = weakPets.find((x) => x.id === ySelect.value) || weakPets[0];
+    const dwell = (Date.now() - editStartTime) / 1000;
+    recentActions += 1;
+    setTimeout(() => { recentActions = Math.max(0, recentActions - 1); }, 60000);
+    const res = FurForwardEngine.evaluateTrustShield(p.description, document.getElementById("editedDesc").value, dwell, recentActions);
+    showTrustResult(res);
+  });
+
+  document.getElementById("simulateBotBtn").addEventListener("click", () => {
+    const p = weakPets.find((x) => x.id === ySelect.value) || weakPets[0];
+    const spam = "cute cute cute cute cute cute cute cute cute cute";
+    document.getElementById("editedDesc").value = spam;
+    showTrustResult(FurForwardEngine.evaluateTrustShield(p.description, spam, 1.2, 14));
+  });
+
+  // TAB 4: Judge Economics Simulator
+  function renderSim() {
+    const shelterSize = Number(document.getElementById("simSize").value);
+    const budgetRM = Number(document.getElementById("simBudget").value);
+    const fairnessFloor = Number(document.getElementById("simFairness").value) / 100;
+    const botRate = Number(document.getElementById("simBot").value) / 100;
+
+    document.getElementById("lblShelterSize").textContent = `${shelterSize} pets`;
+    document.getElementById("lblBudget").textContent = `${fmt(budgetRM)}`;
+    document.getElementById("lblFairness").textContent = `${Math.round(fairnessFloor * 100)}%`;
+    document.getElementById("lblBot").textContent = `${Math.round(botRate * 100)}%`;
+
+    const sim = FurForwardEngine.simulateEconomics(scoredPets, { shelterSize, budgetRM, fairnessFloor, botRate });
+    const rows = [
+      { label: "Naive Donate Button", data: sim.naive, color: "#9aa8a2" },
+      { label: "Popularity-First Feed", data: sim.popularity, color: "#c98a12" },
+      { label: "Wait-Time-Only", data: sim.waitOnly, color: "#e45d3c" },
+      { label: "PawPulse Care (Causal + Fairness)", data: sim.furforward, color: "#0f6e5c" },
+    ];
+    const maxDays = Math.max(...rows.map((r) => r.data.daysSaved), 1);
+
+    document.getElementById("ablationBars").innerHTML = rows.map((r) => `
+      <div class="bar-row">
+        <div class="bar-label">
+          <span>${r.label}</span>
+          <span>${r.data.daysSaved.toLocaleString()} days • ${r.data.roi}× ROI • ${r.data.vulnShare}% vulnerable</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((r.data.daysSaved / maxDays) * 100)}%;background:${r.color};"></div></div>
+      </div>`).join("");
+
+    document.getElementById("botSavedText").textContent =
+      `Protected ${fmt(sim.leakedWithoutShield - sim.leakedWithShield)} of ${fmt(sim.leakedWithoutShield)} targeted by bots!`;
+
+    document.getElementById("forecastTable").innerHTML = sim.forecast.map((f) => `
+      <tr>
+        <td><strong>${f.days} days</strong></td>
+        <td>${fmt(f.baselineBurn)}</td>
+        <td>${fmt(f.ffBurn)}</td>
+        <td style="color:#0f6e5c;font-weight:700;">− ${fmt(f.saved)}</td>
+      </tr>`).join("");
+  }
+
+  ["simSize", "simBudget", "simFairness", "simBot"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", renderSim);
+  });
+  renderSim();
+
+  // Instant Kaggle JSON uploader (works even on file:// with zero server!)
+  const uploadInput = document.getElementById("uploadBundleInput");
+  if (uploadInput) {
+    uploadInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed.survival || !Array.isArray(parsed.samplePets)) {
+          throw new Error("Invalid PawPulse Care bundle JSON format.");
+        }
+        bundle = parsed;
+        bundleBytes = text.length;
+        rebuildScoredPets();
+        fundedSet.clear();
+        updateHeader();
+        renderPets();
+        runTwinMatch();
+        refreshYouthList();
+        renderSim();
+        renderTrustTab();
+        showToast("Loaded live Kaggle trained model bundle!");
+      } catch (err) {
+        showToast("Upload failed: " + err.message);
+      }
+    });
+  }
+
+  // ---- DUAL-GATEWAY ESCROW CHECKOUT MODAL ----
+  let ckPet = null, ckAmount = 50, ckGateway = "stripe";
+  function updateCheckoutBreakdown() {
+    if (!ckPet) return;
+    const sh = getShelter(ckPet.shelterId);
+    const tr = FurForwardEngine.computeTrustTier(sh);
+    const instant = tr.frozen ? 0 : Math.min(tr.maxPayoutRM, Math.round(ckAmount * (tr.instantCapPct / 100)));
+    const held = Math.max(0, ckAmount - instant);
+    const box = document.getElementById("ckEscrowBreakdown");
+    const bankAllowed = tr.level >= 2 && !tr.frozen;
+    const bankBtn = document.querySelector("[data-gw='bank']");
+    bankBtn.disabled = !bankAllowed;
+    bankBtn.style.opacity = bankAllowed ? "1" : "0.5";
+    if (ckGateway === "bank" && !bankAllowed) ckGateway = "stripe";
+    document.querySelectorAll(".gw-card").forEach((c) => c.classList.toggle("active", c.dataset.gw === ckGateway));
+    box.className = "result-banner " + (tr.frozen ? "fail" : "pass");
+    box.innerHTML = tr.frozen
+      ? `<strong>Payouts frozen</strong> due to community scam reports.`
+      : `<strong>${sh.name} (${tr.label})</strong><br/>Gateway: <strong>${ckGateway.toUpperCase()}</strong> (Sandbox Demo) • Instant release: <strong>${fmt(instant)} (${tr.instantCapPct}%)</strong> • Held in escrow until vet/photo proof: <strong>${fmt(held)}</strong>`;
+  }
+
+  function openCheckout(pet) {
+    ckPet = pet;
+    const sh = getShelter(pet.shelterId);
+    const mealRM = +(pet.dailyCareRM / 2).toFixed(2);
+    const fx = FurForwardPayments.FX_FROM_MYR[currentCurrency] || FurForwardPayments.FX_FROM_MYR.MYR;
+    document.getElementById("ckTitle").textContent = `💛 Fund ${pet.name}'s Care (Not Adopting)`;
+    document.getElementById("ckSubtitle").textContent = `Want to adopt ${pet.name}? Close this and tap "🏡 Adopt Me" (free). Here you can give any amount (from 1 penny up!) to fund real food & medical care (~${pet.expectedDays}d wait).`;
+    const pu = pet.bestPaidUnlock || pet.bestUnlock;
+    const opts = [
+      { label: `1 Meal (${fmt(mealRM)})`, val: mealRM },
+      { label: `1 Day Food (${fmt(pet.dailyCareRM)})`, val: pet.dailyCareRM },
+      { label: `7 Days Food (${fmt(pet.dailyCareRM * 7)})`, val: +(pet.dailyCareRM * 7).toFixed(2) },
+    ];
+    if (pu && pu.key !== "meal" && pu.key !== "care" && pu.costRM > 0) {
+      opts.push({ label: `${pu.title} (${fmt(pu.costRM)})`, val: pu.costRM });
+    }
+    opts.push({ label: `Full Wait (~${Math.round(pet.expectedDays)}d: ${fmt(pet.fullCareTargetRM)})`, val: pet.fullCareTargetRM });
+    ckAmount = mealRM;
+    const customInput = document.getElementById("ckCustomAmount");
+    const customLabel = document.getElementById("ckCustomLabel");
+    if (customLabel) customLabel.textContent = `Custom (${currentCurrency}):`;
+    if (customInput) customInput.value = (ckAmount * fx.rate).toFixed(2);
+
+    const chips = document.getElementById("ckAmountChips");
+    chips.innerHTML = opts.map((o) => `<button type="button" class="chip ${o.val === ckAmount ? "active" : ""}" data-amt="${o.val}">${o.label}</button>`).join("");
+    chips.querySelectorAll("[data-amt]").forEach((b) => {
+      b.addEventListener("click", () => {
+        ckAmount = Number(b.dataset.amt);
+        chips.querySelectorAll("[data-amt]").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        if (customInput) customInput.value = (ckAmount * fx.rate).toFixed(2);
+        updateCheckoutBreakdown();
+      });
+    });
+    updateCheckoutBreakdown();
+    document.getElementById("checkoutModal").classList.add("open");
+  }
+
+  const ckCustomEl = document.getElementById("ckCustomAmount");
+  if (ckCustomEl) {
+    ckCustomEl.addEventListener("input", () => {
+      const fx = FurForwardPayments.FX_FROM_MYR[currentCurrency] || FurForwardPayments.FX_FROM_MYR.MYR;
+      const entered = parseFloat(ckCustomEl.value);
+      if (isNaN(entered) || entered <= 0) return;
+      ckAmount = entered / (fx.rate || 1);
+      document.querySelectorAll("#ckAmountChips [data-amt]").forEach((x) => x.classList.remove("active"));
+      updateCheckoutBreakdown();
+    });
+  }
+
+  document.querySelectorAll(".gw-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      if (card.disabled) return;
+      ckGateway = card.dataset.gw;
+      updateCheckoutBreakdown();
+    });
+  });
+  document.getElementById("ckClose").addEventListener("click", () => document.getElementById("checkoutModal").classList.remove("open"));
+  document.getElementById("ckConfirmBtn").addEventListener("click", () => {
+    if (!ckPet) return;
+    const sh = getShelter(ckPet.shelterId);
+    const tr = FurForwardEngine.computeTrustTier(sh);
+    if (tr.frozen) { showToast("Blocked: shelter payouts are frozen."); return; }
+    sh.raisedRM = (sh.raisedRM || 0) + ckAmount;
+    saveShelters();
+    fundedSet.add(ckPet.id);
+    recordDonorEvent({ type: "donation", petName: ckPet.name, amountRM: ckAmount, note: `Care funded via ${ckGateway.toUpperCase()} (${sh.name})` });
+    const eqDays = Math.min(ckPet.expectedDays, +(ckAmount / ckPet.dailyCareRM).toFixed(1));
+    addImpact(ckAmount, eqDays, `Demo ${ckGateway.toUpperCase()} escrow recorded: ${fmt(ckAmount)} for ${ckPet.name}!`);
+    document.getElementById("checkoutModal").classList.remove("open");
+    renderPets();
+    renderTrustTab();
+  });
+
+  // ---- ADOPTION REQUEST MODAL (FREE INQUIRY -> ADMIN INBOX) ----
+  let adPet = null;
+  function openAdoptModal(pet) {
+    adPet = pet;
+    const sh = getShelter(pet.shelterId);
+    document.getElementById("adTitle").textContent = `🏡 Apply to Adopt ${pet.name}`;
+    document.getElementById("adSubtitle").innerHTML = `Direct free inquiry to <strong>${sh.name}</strong> — no payment is charged here!`;
+    document.getElementById("adName").value = "";
+    document.getElementById("adContact").value = "";
+    document.getElementById("adNote").value = "";
+    document.getElementById("adoptModal").classList.add("open");
+  }
+  function closeAdopt() { document.getElementById("adoptModal").classList.remove("open"); }
+  document.getElementById("adClose").addEventListener("click", closeAdopt);
+  document.getElementById("adCancelBtn").addEventListener("click", closeAdopt);
+  document.getElementById("adSubmitBtn").addEventListener("click", () => {
+    if (!adPet) return;
+    const name = document.getElementById("adName").value.trim();
+    const contact = document.getElementById("adContact").value.trim();
+    if (!name || !contact) { showToast("Please enter your name and email/WhatsApp."); return; }
+    adoptions.unshift({
+      id: "AD-" + Date.now().toString().slice(-6),
+      petId: adPet.id,
+      petName: adPet.name,
+      shelterId: adPet.shelterId,
+      applicant: name,
+      contact,
+      home: document.getElementById("adHome").value,
+      note: document.getElementById("adNote").value.trim(),
+      status: "Pending Review",
+      createdAt: new Date().toLocaleDateString(),
+    });
+    saveAdoptions();
+    recordDonorEvent({ type: "adoption", petName: adPet.name, amountRM: 0, note: `Free adoption inquiry sent to ${getShelter(adPet.shelterId).name}` });
+    closeAdopt();
+    launchHeartBurst();
+    celebrateMascot(`Yay! Adoption request sent for ${adPet.name}! Hope they go home soon! 🏡💛`);
+    showToast(`Adoption inquiry submitted for ${adPet.name} (free — viewable in Admin Portal).`);
+    renderAdoptionInbox();
+  });
+
+  function renderAdoptionInbox() {
+    const box = document.getElementById("adoptionInbox");
+    if (!box) return;
+    if (!adoptions.length) {
+      box.innerHTML = `<span style="color:var(--muted);">No adoption requests yet. Visitors can tap <strong>🏡 Adopt Me</strong> on any pet card!</span>`;
+      return;
+    }
+    box.innerHTML = adoptions.map((a) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;flex-wrap:wrap;">
+        <div>
+          <strong>${a.petName}</strong> ← ${a.applicant} (${a.contact})<br/>
+          <span style="color:var(--muted);font-size:0.76rem;">${a.home} • ${a.createdAt}${a.note ? " • “" + a.note + "”" : ""}</span>
+        </div>
+        <button type="button" class="chip ${a.status === "Approved" ? "active" : ""}" data-adapprove="${a.id}">
+          ${a.status === "Approved" ? "✓ Approved" : "Approve"}
+        </button>
+      </div>`).join("");
+    box.querySelectorAll("[data-adapprove]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rec = adoptions.find((x) => x.id === btn.dataset.adapprove);
+        if (!rec) return;
+        rec.status = rec.status === "Approved" ? "Pending Review" : "Approved";
+        if (rec.status === "Approved") {
+          adoptedPetIds.add(rec.petId);
+          launchHeartBurst();
+          celebrateMascot(`🏡 Happy tail! ${rec.petName} is adopted and automatically removed from fundraising!`);
+          showToast(`Approved! ${rec.petName} moved to Happily Adopted & removed from live Hub.`);
+        } else {
+          adoptedPetIds.delete(rec.petId);
+          showToast(`${rec.petName} returned to the live Rescue Unlock Hub.`);
+        }
+        saveAdoptedIds();
+        saveAdoptions();
+        renderPets();
+        refreshYouthList();
+        refreshDonorHeroStats();
+        renderAdoptionInbox();
+      });
+    });
+  }
+
+  // ---- REPORT SUSPICIOUS SHELTER MODAL ----
+  let rpShelterId = null;
+  function openReportModal(shelterId, petName) {
+    rpShelterId = shelterId;
+    const sh = getShelter(shelterId);
+    document.getElementById("rpTitle").textContent = `🚩 Report ${sh.name}`;
+    document.getElementById("rpNote").value = "";
+    document.getElementById("reportModal").classList.add("open");
+    void petName;
+  }
+  function closeReport() { document.getElementById("reportModal").classList.remove("open"); }
+  document.getElementById("rpClose").addEventListener("click", closeReport);
+  document.getElementById("rpCancelBtn").addEventListener("click", closeReport);
+  document.getElementById("rpSubmitBtn").addEventListener("click", () => {
+    if (!rpShelterId) return;
+    const sh = getShelter(rpShelterId);
+    sh.reports = (sh.reports || 0) + 1;
+    saveShelters();
+    closeReport();
+    const tr = FurForwardEngine.computeTrustTier(sh);
+    showToast(tr.frozen
+      ? `AUTO-FREEZE triggered for ${sh.name}! All escrow payouts locked.`
+      : `Report #${sh.reports}/3 logged for ${sh.name}. At 3 reports, payouts freeze automatically.`);
+    renderPets();
+    renderTrustTab();
+  });
+
+  // ---- TAB 5: SHELTER ADMIN PORTAL (AUTH + PROFILE + PAYMENTS + PET MANAGER) ----
+  const shSelect = document.getElementById("trustShelterSelect");
+  const authGate = document.getElementById("adminAuthGate");
+  const adminDash = document.getElementById("adminDashboard");
+  const authMsg = document.getElementById("authMsg");
+
+  function showAuthMsg(text, ok) {
+    authMsg.style.display = "block";
+    authMsg.className = "result-banner " + (ok ? "pass" : "fail");
+    authMsg.innerHTML = text;
+  }
+
+  function switchAuthMode(mode) {
+    document.querySelectorAll("[data-authmode]").forEach((b) => b.classList.toggle("active", b.dataset.authmode === mode));
+    document.getElementById("authLoginView").style.display = mode === "login" ? "block" : "none";
+    document.getElementById("authRegisterView").style.display = mode === "register" ? "block" : "none";
+    document.getElementById("authForgotView").style.display = mode === "forgot" ? "block" : "none";
+    authMsg.style.display = "none";
+  }
+  document.querySelectorAll("[data-authmode]").forEach((b) => {
+    b.addEventListener("click", () => switchAuthMode(b.dataset.authmode));
+  });
+
+  function readImageAsDataUrl(fileInput, cb) {
+    const file = fileInput && fileInput.files && fileInput.files[0];
+    if (!file) { cb(null); return; }
+    const reader = new FileReader();
+    reader.onload = () => cb(typeof reader.result === "string" ? reader.result : null);
+    reader.onerror = () => cb(null);
+    reader.readAsDataURL(file);
+  }
+
+  function renderAdminHeader(sess, sh) {
+    document.getElementById("adminActiveShelterName").textContent = sh.name;
+    document.getElementById("adminActiveMeta").textContent = `Logged in as ${sess.email}${sh.location ? " • " + sh.location : ""}`;
+    document.getElementById("adminFocusBadge").textContent = sh.animalFocus || "All Animals";
+    const logo = document.getElementById("adminLogoPreview");
+    logo.innerHTML = sh.logoDataUrl
+      ? `<img src="${sh.logoDataUrl}" alt="${sh.name}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;" />`
+      : "🏥";
+  }
+
+  function renderCustomPetsList(activeShelterId) {
+    const box = document.getElementById("customPetsList");
+    const mine = customPets.filter((p) => p.shelterId === activeShelterId);
+    if (!mine.length) {
+      box.innerHTML = `<span style="color:var(--muted);">No custom pets published under this shelter yet.</span>`;
+      return;
+    }
+    box.innerHTML = `<strong>Published by this shelter (${mine.length}):</strong>` + mine.map((p) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-top:5px;border:1px solid var(--border);border-radius:8px;">
+        <span>${p.species === "Dog" ? "🐕" : "🐈"} <strong>${p.name}</strong> (${p.ageMonths}m)</span>
+        <button type="button" class="btn-report" data-delpet="${p.id}">Delete</button>
+      </div>`).join("");
+    box.querySelectorAll("[data-delpet]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        customPets = customPets.filter((x) => x.id !== btn.dataset.delpet);
+        saveCustomPets();
+        rebuildScoredPets();
+        renderPets();
+        refreshYouthList();
+        renderSim();
+        renderCustomPetsList(activeShelterId);
+        showToast("Removed pet from live hub.");
+      });
+    });
+  }
+
+  function loadShelterForm() {
+    const sh = getShelter(shSelect.value);
+    document.getElementById("shelterNameInput").value = sh.name || "";
+    document.getElementById("shelterFocusInput").value = sh.animalFocus || "All Animals";
+    document.getElementById("shelterLocationInput").value = sh.location || "";
+    document.getElementById("shelterPhoneInput").value = sh.phone || "";
+    document.getElementById("shelterBioInput").value = sh.bio || "";
+    document.getElementById("trustRegInput").value = sh.trustRegNo || "";
+    document.getElementById("stripeIdInput").value = sh.stripeId || "";
+    document.getElementById("stripePkInput").value = sh.stripePk || "";
+    document.getElementById("paypalEmailInput").value = sh.paypalEmail || "";
+    document.getElementById("paypalIdInput").value = sh.paypalId || "";
+    document.getElementById("docsVerifiedChk").checked = !!sh.docsVerified;
+    document.getElementById("receiptsInput").value = sh.receipts || 0;
+    document.getElementById("gwValidationMsg").textContent = "";
+    const sess = FurForwardAuth.getSession();
+    if (sess) renderAdminHeader(sess, sh);
+    renderCustomPetsList(sh.id);
+    const linkBox = document.getElementById("paypalLinkPreview");
+    const ppUrl = FurForwardPayments.buildPayPalDonateUrl({ businessEmail: sh.paypalEmail, amountRM: 20, currency: currentCurrency, itemName: `Support ${sh.name}`, sandbox: true });
+    const ppCurNote = (currentCurrency === "INR" || currentCurrency === "CNY") ? " (PayPal cross-border checkout charges USD equivalent)" : "";
+    linkBox.innerHTML = ppUrl
+      ? `<a href="${ppUrl}" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700;">Preview Direct PayPal Sandbox Donate Link (${fmt(20)})${ppCurNote} →</a>`
+      : `<span style="color:var(--muted);">Enter a valid PayPal Business Email to auto-generate a direct Donate link.</span>`;
+    const tr = FurForwardEngine.computeTrustTier(sh);
+    const pill = document.getElementById("trustTierBadge");
+    pill.textContent = tr.frozen ? "AUTO-FROZEN" : tr.label;
+    pill.className = "tier-pill " + (tr.frozen ? "tier-0" : `tier-${tr.level}`);
+    const box = document.getElementById("escrowSummaryBox");
+    box.className = "result-banner " + (tr.frozen ? "fail" : "pass");
+    box.innerHTML = tr.frozen
+      ? `<strong>⚠ Escrow Locked (${tr.reports} scam reports)</strong><br/>Total raised: ${fmt(sh.raisedRM || 0)} • Instant payout: <strong>${fmt(0)}</strong> • Frozen in escrow: <strong>${fmt(sh.raisedRM || 0)}</strong>`
+      : `Total raised: <strong>${fmt(sh.raisedRM || 0)}</strong> • Eligible instant release (${tr.instantCapPct}%, cap ${fmt(tr.maxPayoutRM)}): <strong>${fmt(tr.releasedRM)}</strong> • Held in escrow: <strong>${fmt(tr.escrowHeldRM)}</strong>`;
+    document.getElementById("capL1").textContent = fmt(150);
+    document.getElementById("capL2").textContent = fmt(1500);
+    document.getElementById("capL3").textContent = fmt(5000);
+    document.querySelectorAll("#tierTrack .tier-step").forEach((el) => {
+      el.classList.remove("active", "frozen");
+      if (tr.frozen && el.dataset.t === "0") el.classList.add("frozen");
+      else if (!tr.frozen && Number(el.dataset.t) === tr.level) el.classList.add("active");
+    });
+  }
+
+  function renderPublicShelters() {
+    const grid = document.getElementById("publicSheltersGrid");
+    if (!grid) return;
+    const ids = Object.keys(shelters);
+    grid.innerHTML = ids.map((id) => {
+      const sh = shelters[id];
+      const tr = FurForwardEngine.computeTrustTier(sh);
+      const gw = [(sh.stripeId || sh.stripePk) ? "Stripe" : "", (sh.paypalEmail || sh.paypalId) ? "PayPal" : ""].filter(Boolean).join(" + ") || "Not connected yet";
+      const petCount = scoredPets.filter((p) => p.shelterId === id && !adoptedPetIds.has(p.id)).length;
+      const logoHtml = sh.logoDataUrl
+        ? `<img src="${sh.logoDataUrl}" alt="${sh.name}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;" />`
+        : "🏥";
+      return `
+        <article class="card">
+          <div class="card-top">
+            <div class="pet-title">
+              <div class="pet-avatar" style="overflow:hidden;">${logoHtml}</div>
+              <div>
+                <div class="pet-name">${sh.name}</div>
+                <div class="pet-meta">${sh.animalFocus || "All Animals"} • ${sh.location || "Malaysia"}</div>
+              </div>
+            </div>
+            <span class="tier-pill ${tr.frozen ? "tier-0" : `tier-${tr.level}`}" title="${tr.label}">${tr.frozen ? "FROZEN" : (tr.level === 3 ? "3/3 Highest ★" : tr.level === 2 ? "2/3 Verified ✓" : tr.level === 1 ? "1/3 Basic" : "0/3 Unverified")}</span>
+          </div>
+          <p style="font-size:0.82rem;color:var(--muted);">${sh.bio || "Registered rescue organization."}</p>
+          <div class="unlock-box" style="font-size:0.8rem;">
+            <div><strong>Gateways:</strong> ${gw} • <strong>Active Pets:</strong> ${petCount}</div>
+            <div><strong>Escrow Held:</strong> ${fmt(tr.escrowHeldRM)} • <strong>Reports:</strong> ${sh.reports || 0}/3</div>
+            ${sh.phone ? `<div style="margin-top:2px;"><strong>Hotline:</strong> <a href="tel:${sh.phone.replace(/[^+\d]/g, "")}" style="color:var(--brand-dark);font-weight:700;text-decoration:none;">📞 ${sh.phone}</a></div>` : ""}
+            ${sh.trustRegNo ? `<div style="margin-top:2px;font-size:0.74rem;"><strong>Reg ID:</strong> ${sh.trustRegNo}</div>` : ""}
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn btn-outline" style="flex:1;font-size:0.8rem;" data-pub-report="${id}">🚩 Report Suspicious Activity</button>
+          </div>
+        </article>`;
+    }).join("");
+    grid.querySelectorAll("[data-pub-report]").forEach((btn) => {
+      btn.addEventListener("click", () => openReportModal(btn.dataset.pubReport, ""));
+    });
+  }
+
+  function renderTrustTab() {
+    renderPublicShelters();
+    const sess = FurForwardAuth.getSession();
+    if (!sess) {
+      authGate.style.display = "flex";
+      adminDash.style.display = "none";
+      return;
+    }
+    authGate.style.display = "none";
+    adminDash.style.display = "block";
+    const ids = Object.keys(shelters);
+    const prev = shSelect.value || sess.shelterId;
+    shSelect.innerHTML = ids.map((id) => `<option value="${id}">${shelters[id].name}</option>`).join("");
+    if (prev && shelters[prev]) shSelect.value = prev;
+    loadShelterForm();
+    renderSosInbox();
+    renderAdoptionInbox();
+  }
+
+  // Auth Handlers (Seeded Demo + Login + Register + Forgot Password)
+  FurForwardAuth.ensureSeededAdmin();
+  document.getElementById("fillDemoAdminBtn").addEventListener("click", () => {
+    document.getElementById("loginEmail").value = "admin@selangor-rescue.example";
+    document.getElementById("loginPassword").value = "FurForward2026!";
+  });
+  document.getElementById("loginSubmitBtn").addEventListener("click", async () => {
+    const res = await FurForwardAuth.login({
+      email: document.getElementById("loginEmail").value,
+      password: document.getElementById("loginPassword").value,
+    });
+    if (!res.ok) { showAuthMsg(res.error, false); return; }
+    showToast(`Signed in as ${res.email}`);
+    renderTrustTab();
+  });
+  document.getElementById("regSubmitBtn").addEventListener("click", async () => {
+    const shelterName = document.getElementById("regShelterName").value.trim();
+    const animalFocus = document.getElementById("regAnimalFocus").value;
+    const email = document.getElementById("regEmail").value.trim();
+    const password = document.getElementById("regPassword").value;
+    if (!shelterName) { showAuthMsg("Enter your Shelter or Trust name.", false); return; }
+    const slug = shelterName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || ("trust-" + Date.now());
+    const shelterId = shelters[slug] ? `${slug}-${Date.now().toString().slice(-3)}` : slug;
+    const res = await FurForwardAuth.register({ email, password, shelterId });
+    if (!res.ok) { showAuthMsg(res.error, false); return; }
+    shelters[shelterId] = { id: shelterId, name: shelterName, animalFocus, location: "", bio: "", logoDataUrl: "", trustRegNo: "", stripeId: "", stripePk: "", paypalEmail: "", paypalId: "", docsVerified: false, receipts: 0, reports: 0, raisedRM: 0 };
+    saveShelters();
+    shSelect.value = shelterId;
+    showToast(`Registered ${shelterName} at Level 0 (100% escrow).`);
+    renderTrustTab();
+  });
+  document.getElementById("sendResetCodeBtn").addEventListener("click", async () => {
+    const res = await FurForwardAuth.startPasswordReset(document.getElementById("forgotEmail").value);
+    if (!res.ok) { showAuthMsg(res.error, false); return; }
+    document.getElementById("resetCodeStep").style.display = "block";
+    showAuthMsg(`Demo reset code generated: <strong>${res.demoCode}</strong> (expires in 10 min; live production sends via email).`, true);
+  });
+  document.getElementById("confirmResetBtn").addEventListener("click", async () => {
+    const res = await FurForwardAuth.completePasswordReset({
+      email: document.getElementById("forgotEmail").value,
+      code: document.getElementById("resetCodeInput").value,
+      newPassword: document.getElementById("resetNewPass").value,
+    });
+    if (!res.ok) { showAuthMsg(res.error, false); return; }
+    switchAuthMode("login");
+    showAuthMsg("Password updated! You can now sign in with your new password.", true);
+  });
+  document.getElementById("adminLogoutBtn").addEventListener("click", () => {
+    FurForwardAuth.logout();
+    renderTrustTab();
+    showToast("Signed out of Admin Portal.");
+  });
+
+  // Upload shelter logo/cover photo (local DataURL, zero server cost)
+  document.getElementById("shelterPhotoInput").addEventListener("change", (e) => {
+    readImageAsDataUrl(e.target, (dataUrl) => {
+      if (!dataUrl) return;
+      const sh = getShelter(shSelect.value);
+      sh.logoDataUrl = dataUrl;
+      saveShelters();
+      loadShelterForm();
+      showToast("Shelter logo updated locally!");
+    });
+  });
+
+  // Live Zero-Cost AI Photo Clarity Coach + instant preview on file selection
+  const newPetPhotoEl = document.getElementById("newPetPhoto");
+  if (newPetPhotoEl) {
+    newPetPhotoEl.addEventListener("change", (e) => {
+      const box = document.getElementById("photoCoachBox");
+      if (!box) return;
+      readImageAsDataUrl(e.target, async (dataUrl) => {
+        if (!dataUrl || !FurForwardEngine.analyzePhotoQuality) { box.style.display = "none"; return; }
+        const q = await FurForwardEngine.analyzePhotoQuality(dataUrl);
+        if (!q) { box.style.display = "none"; return; }
+        box.style.display = "block";
+        box.className = "result-banner " + (q.score >= 70 ? "pass" : "fail");
+        box.innerHTML = `<strong>📸 AI Photo Coach: ${q.score}/100</strong> (${q.resolution}, light ${q.brightness}, sharpness ${q.sharpness})<br/>${q.tips.join(" • ")}`;
+      });
+    });
+  }
+
+  // Add new rescue pet (Dog / Cat) and immediately score & publish to Tabs 1-4
+  document.getElementById("addPetBtn").addEventListener("click", () => {
+    const name = document.getElementById("newPetName").value.trim();
+    if (!name) { showToast("Enter a pet name first."); return; }
+    const sh = getShelter(shSelect.value);
+    const colorMap = { 1: "Black", 2: "Brown", 3: "Golden", 4: "Grey", 5: "Cream", 7: "White" };
+    const colorCode = Number(document.getElementById("newPetColor").value);
+    const species = document.getElementById("newPetSpecies").value;
+    readImageAsDataUrl(document.getElementById("newPetPhoto"), async (photoDataUrl) => {
+      let photoHash = null;
+      if (photoDataUrl && FurForwardEngine.computeImageDHash) {
+        photoHash = await FurForwardEngine.computeImageDHash(photoDataUrl);
+        if (photoHash) {
+          // Strict 64-bit dHash threshold (<= 4 bits diff) catches exact/re-compressed duplicates
+          // while allowing DIFFERENT look-alike dogs (~16-36 bits diff)!
+          const dup = customPets.find((existing) => existing.photoHash && FurForwardEngine.hammingDistance(existing.photoHash, photoHash) <= 4);
+          if (dup) {
+            const dist = FurForwardEngine.hammingDistance(dup.photoHash, photoHash);
+            showToast(`Blocked duplicate photo! Matches "${dup.name}" (dHash diff: ${dist}/64 bits).`);
+            return;
+          }
+        }
+      }
+      const pet = {
+        id: "USER-" + Date.now().toString().slice(-6),
+        shelterId: sh.id,
+        name,
+        species,
+        ageMonths: Math.max(1, Number(document.getElementById("newPetAge").value) || 12),
+        colorCode,
+        colorLabel: colorMap[colorCode] || "Mixed",
+        maturitySize: Number(document.getElementById("newPetSize").value),
+        furLength: 2,
+        gender: 1,
+        health: Number(document.getElementById("newPetHealth").value),
+        vaccinated: document.getElementById("newPetVax").checked,
+        dewormed: document.getElementById("newPetDeworm").checked,
+        sterilized: document.getElementById("newPetSteril").checked,
+        fee: 0,
+        photoAmt: photoDataUrl ? 3 : 1,
+        photoDataUrl: photoDataUrl || "",
+        photoHash,
+        description: document.getElementById("newPetDesc").value.trim() || `${species} rescued by ${sh.name}. Looking for a loving forever home!`,
+        customNeed: (document.getElementById("newPetCustomNeed").value || "").trim(),
+        customCostRM: Math.max(0, Number(document.getElementById("newPetCustomCost").value) || 0),
+        emoji: species === "Dog" ? "🐕" : "🐈",
+        location: sh.location || "Malaysia",
+      };
+      customPets.unshift(pet);
+      saveCustomPets();
+      rebuildScoredPets();
+      renderPets();
+      refreshYouthList();
+      renderSim();
+      renderPublicShelters();
+      renderCustomPetsList(sh.id);
+      document.getElementById("newPetName").value = "";
+      document.getElementById("newPetDesc").value = "";
+      document.getElementById("newPetCustomNeed").value = "";
+      document.getElementById("newPetCustomCost").value = "";
+      document.getElementById("newPetPhoto").value = "";
+      showToast(`Published ${pet.name}! ${photoHash ? "Unique photo verified (dHash OK)." : "Added live to Rescue Unlock Hub."}`);
+    });
+  });
+
+  shSelect.addEventListener("change", loadShelterForm);
+  document.getElementById("newTrustBtn").addEventListener("click", () => {
+    const name = prompt("Enter new Trust / Animal Shelter name:");
+    if (!name || !name.trim()) return;
+    const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || ("trust-" + Date.now());
+    const id = shelters[slug] ? `${slug}-${Date.now().toString().slice(-3)}` : slug;
+    shelters[id] = { id, name: name.trim(), animalFocus: "All Animals", location: "", bio: "", logoDataUrl: "", trustRegNo: "", stripeId: "", stripePk: "", paypalEmail: "", paypalId: "", docsVerified: false, receipts: 0, reports: 0, raisedRM: 0 };
+    saveShelters();
+    renderTrustTab();
+    shSelect.value = id;
+    loadShelterForm();
+    showToast(`Registered ${name.trim()} at Level 0 (100% escrow until verified).`);
+  });
+  document.getElementById("saveShelterConnBtn").addEventListener("click", () => {
+    const sh = getShelter(shSelect.value);
+    const trustRegNo = document.getElementById("trustRegInput").value.trim();
+    const stripeId = document.getElementById("stripeIdInput").value.trim();
+    const stripePk = document.getElementById("stripePkInput").value.trim();
+    const paypalEmail = document.getElementById("paypalEmailInput").value.trim();
+    const paypalId = document.getElementById("paypalIdInput").value.trim();
+    const msgEl = document.getElementById("gwValidationMsg");
+
+    const check = FurForwardPayments.validateConfig({ stripeId, stripePk, paypalEmail, paypalId });
+    if (!check.ok) {
+      msgEl.style.color = "#a73a20";
+      msgEl.textContent = check.errors.join(" ");
+      showToast("Validation failed — see red security notice.");
+      return;
+    }
+
+    const notes = [];
+    if (document.getElementById("docsVerifiedChk").checked && trustRegNo.length < 5) {
+      notes.push("Enter Trust Reg No. (5+ chars) to unlock Level 2–3.");
+    }
+    if (check.warnings.length) notes.push(...check.warnings);
+    if (!notes.length && check.info.length) notes.push(...check.info);
+    msgEl.style.color = check.warnings.length ? "#8c5d06" : "#0a4d40";
+    msgEl.textContent = notes.join(" ") || "Saved securely ($0/mo running cost).";
+
+    sh.name = document.getElementById("shelterNameInput").value.trim() || sh.name;
+    sh.animalFocus = document.getElementById("shelterFocusInput").value;
+    sh.location = document.getElementById("shelterLocationInput").value.trim();
+    sh.phone = document.getElementById("shelterPhoneInput").value.trim();
+    sh.bio = document.getElementById("shelterBioInput").value.trim();
+    sh.trustRegNo = trustRegNo;
+    sh.stripeId = stripeId;
+    sh.stripePk = stripePk;
+    sh.paypalEmail = paypalEmail;
+    sh.paypalId = paypalId;
+    sh.docsVerified = document.getElementById("docsVerifiedChk").checked;
+    sh.receipts = Math.max(0, Number(document.getElementById("receiptsInput").value) || 0);
+    saveShelters();
+    renderPets();
+    renderTrustTab();
+    showToast(`Saved profile & payment IDs for ${sh.name}!`);
+  });
+  document.getElementById("disconnectStripeBtn").addEventListener("click", () => {
+    const sh = getShelter(shSelect.value);
+    if (!sh.stripeId && !sh.stripePk) {
+      showToast(`${sh.name} has no Stripe account connected.`);
+      return;
+    }
+    sh.stripeId = "";
+    sh.stripePk = "";
+    saveShelters();
+    renderPets();
+    renderTrustTab();
+    showToast(`Disconnected Stripe for ${sh.name}. Trust level recalculated.`);
+  });
+  document.getElementById("disconnectPaypalBtn").addEventListener("click", () => {
+    const sh = getShelter(shSelect.value);
+    if (!sh.paypalEmail && !sh.paypalId) {
+      showToast(`${sh.name} has no PayPal account connected.`);
+      return;
+    }
+    sh.paypalEmail = "";
+    sh.paypalId = "";
+    saveShelters();
+    renderPets();
+    renderTrustTab();
+    showToast(`Disconnected PayPal for ${sh.name}. Trust level recalculated.`);
+  });
+  document.getElementById("clearReportsBtn").addEventListener("click", () => {
+    const sh = getShelter(shSelect.value);
+    sh.reports = 0;
+    saveShelters();
+    renderPets();
+    renderTrustTab();
+    showToast(`Cleared demo scam reports for ${sh.name}.`);
+  });
+  renderTrustTab();
+
+  // Dynamic donor stats + Donor vs Judge Tech Mode toggle
+  function refreshDonorHeroStats() {
+    const petEl = document.getElementById("statPetCount");
+    const adEl = document.getElementById("statAdoptedCount");
+    const shEl = document.getElementById("statVerifiedShelters");
+    if (petEl) petEl.textContent = String(scoredPets.filter((p) => !adoptedPetIds.has(p.id)).length);
+    if (adEl) adEl.textContent = String(adoptedPetIds.size);
+    if (shEl) {
+      const verifiedCount = Object.values(shelters).filter((s) => FurForwardEngine.computeTrustTier(s).level >= 2 && !FurForwardEngine.computeTrustTier(s).frozen).length;
+      shEl.textContent = String(verifiedCount);
+    }
+  }
+  refreshDonorHeroStats();
+
+  // Helper to switch tabs cleanly (or pop up Trust Portal modal instantly!)
+  function openTrustModal() {
+    const tm = document.getElementById("trustModal");
+    renderTrustTab();
+    if (tm) tm.classList.add("open");
+  }
+  function closeTrustModal() {
+    const tm = document.getElementById("trustModal");
+    if (tm) tm.classList.remove("open");
+  }
+  const trustModalClose = document.getElementById("trustModalClose");
+  if (trustModalClose) trustModalClose.addEventListener("click", closeTrustModal);
+  const trustModalEl = document.getElementById("trustModal");
+  if (trustModalEl) {
+    trustModalEl.addEventListener("click", (e) => {
+      if (e.target === trustModalEl) closeTrustModal();
+    });
+  }
+
+  function goToTab(tabId) {
+    if (tabId === "trust") {
+      openTrustModal();
+      return;
+    }
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tabId));
+  }
+
+  // Clickable 10-Second Rescue Story Beats (1. Waiting -> 2. You Help -> 3. Adopted Home)
+  document.querySelectorAll("[data-beat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-beat]").forEach((b) => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      const cap = document.getElementById("storyCaption");
+      if (btn.dataset.beat === "waiting") {
+        const vulnCount = scoredPets.filter((p) => p.vulnerable).length;
+        if (cap) cap.textContent = `${vulnCount} senior, injured, or dark-coat pets are waiting the longest right now. Showing them below!`;
+        goToTab("hub");
+        document.querySelectorAll(".chip[data-filter]").forEach((c) => c.classList.toggle("active", c.dataset.filter === "vulnerable"));
+        currentFilter = "vulnerable";
+        renderPets();
+        document.getElementById("petGrid").scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (btn.dataset.beat === "help") {
+        if (cap) cap.textContent = "Help with even 1 meal by card/PayPal — OR rewrite a pet bio for FREE in 30 seconds to unlock sponsor support!";
+        goToTab("youth");
+        document.getElementById("tab-youth").scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        if (cap) cap.textContent = "Every shared meal & kind bio brings a shelter pet closer to a loving forever home! Match your Shelter Twin below 💛";
+        celebrateMascot("Woof! Together we help pets go HOME faster! 🏡💛");
+        launchHeartBurst();
+        goToTab("twin");
+        document.getElementById("tab-twin").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+
+  // Zero-cost Kopi AI Companion Drawer (smart local search + 1-click actions)
+  const kopiDrawer = document.getElementById("kopiDrawer");
+  const kopiMessages = document.getElementById("kopiMessages");
+  const kopiInput = document.getElementById("kopiInput");
+  const mascotBtn = document.getElementById("mascotBtn");
+  const mascotClose = document.getElementById("mascotClose");
+
+  function appendKopiMsg(html, who) {
+    if (!kopiMessages) return;
+    const div = document.createElement("div");
+    div.className = "kopi-msg " + who;
+    div.innerHTML = html;
+    kopiMessages.appendChild(div);
+    kopiMessages.scrollTop = kopiMessages.scrollHeight;
+  }
+
+  function handleKopiQuery(raw) {
+    const q = String(raw || "").trim().toLowerCase();
+    if (!q) return;
+
+    // 1. Check live pet search first
+    const matchedPet = scoredPets.find((p) => q.includes(p.name.toLowerCase()));
+    if (matchedPet) {
+      const mpu = matchedPet.bestPaidUnlock || matchedPet.bestUnlock;
+      appendKopiMsg(
+        `Found <strong>${matchedPet.name}</strong> (${matchedPet.species}, ${matchedPet.ageMonths}m) — waiting ~${matchedPet.expectedDays}d. Best care: <strong>${mpu.title} (${fmt(mpu.costRM)})</strong> saves ~${mpu.daysSaved} days!`,
+        "bot"
+      );
+      openCheckout(matchedPet);
+      return;
+    }
+
+    // 2. Intent routing (English + Hindi/Marathi keywords!)
+    if (/about|what is|info|information|pawpulse|furforward|site|mission|purpose|how it works|adopt|kya hai|क्या है|माहिती|बद्दल/.test(q)) {
+      appendKopiMsg(
+        `<strong>About PawPulse Care 🐾</strong><br/>` +
+        `An AI-powered fundraising, emergency rescue &amp; adoption platform built for <strong>PetFinder.my — AI Fur Good</strong>.<br/>` +
+        `• <strong>What it does:</strong> Helps shelters fund food, vaccines, sterilization &amp; care — and highlights high-impact unlocks that help pets get <strong>adopted faster</strong>.<br/>` +
+        `• <strong>For everyone:</strong> Donate from 1¢, send a <strong>🚨 Rescue SOS</strong> for an injured stray, or spend 30s rewriting a pet bio for <strong>FREE</strong> (youth loop).<br/>` +
+        `• <strong>For shelters/NGOs:</strong> Sign in at <em>🏥 Trust Portal</em> to upload branding, hotline &amp; pets, connect <strong>Stripe</strong> &amp; <strong>PayPal</strong> at <strong>$0/mo</strong> running cost.<br/>` +
+        `• <strong>Anti-scam shield:</strong> Higher Trust score (<strong>3/3 = Highest</strong>) unlocks safer payouts; <strong>0/3 = 100% locked</strong> in escrow, and 3 scam reports <strong>auto-freeze</strong> payouts.`,
+        "bot"
+      );
+    } else if (/sos|accident|injur|road|street|emergency|ambulance|अपघात|जखमी/.test(q)) {
+      appendKopiMsg("Found an injured or sick stray? Opening the <strong>🚨 Emergency Street-Rescue SOS</strong> form so you can share GPS &amp; photo straight to a shelter!", "bot");
+      openSosModal();
+    } else if (/urgent|longest|wait|help me|senior|old|injured|black|dog|cat|pet/.test(q) && !/add|new/.test(q)) {
+      const mostUrgent = [...scoredPets].sort((a, b) => b.longStayProb - a.longStayProb)[0];
+      appendKopiMsg(`<strong>${mostUrgent.name}</strong> needs help most urgently (~${mostUrgent.expectedDays}d predicted wait). Opening safe escrow options!`, "bot");
+      goToTab("hub");
+      openCheckout(mostUrgent);
+    } else if (/free|student|youth|no money|bio|rewrite|skill|sponsor|पैसे|फ्री/.test(q)) {
+      appendKopiMsg("No spare cash? In <strong>Skill-to-Sponsor (Youth)</strong>, spend 30s improving a weak pet bio. TrustShield blocks spam, admins review it, and a sponsor unlocks a micro-gift for the pet! Opening Tab 3…", "bot");
+      goToTab("youth");
+    } else if (/scam|report|fake|fraud|bug|problem|issue|रिपोर्ट|खोटा|फसवणूक/.test(q)) {
+      const firstShelter = scoredPets[0];
+      appendKopiMsg("To report a suspicious shelter, tap <strong>🚩 Report</strong> on any pet card. At <strong>3 independent reports</strong>, all escrow payouts AUTO-FREEZE immediately! Opening report dialog…", "bot");
+      if (firstShelter) openReportModal(firstShelter.shelterId, firstShelter.name);
+    } else if (/safe|escrow|trust|l0|l1|l2|l3|money|surakshit|सुरक्षित/.test(q)) {
+      appendKopiMsg("<strong>Trust Scale (Higher = Safer!):</strong> 0/3 Unverified = 100% locked in escrow, 1/3 Basic = 20%, 2/3 Verified NGO = 50%, <strong>3/3 Audited = Highest Trust (85%)</strong>. 3 scam reports auto-freeze everything!", "bot");
+    } else if (/admin|login|password|forgot|register|add pet|paypal|stripe|लॉगिन|एडमिन/.test(q)) {
+      appendKopiMsg("Opening <strong>🏥 Trust Portal</strong>! Demo judge login: <code>admin@selangor-rescue.example</code> / <code>FurForward2026!</code> — connect Stripe & PayPal IDs, hotline number, logo, and add Dogs/Cats live.", "bot");
+      goToTab("trust");
+    } else if (/currency|usd|inr|rupee|dollar|rm|myr|cny|eur|रुपय|डॉलर/.test(q)) {
+      appendKopiMsg(`Current display currency is <strong>${currentCurrency}</strong>. Switch anytime using the dropdown at the top-right (USD, INR, MYR, EUR, GBP, SGD, CNY) — every card & escrow cap updates instantly!`, "bot");
+    } else if (/cost|bundle|judge|sim|0\.00|price|fee/.test(q)) {
+      appendKopiMsg("Server AI cost is <strong>$0.00 / 1,000 users</strong> because all ML runs right in your browser! Opening <strong>4. Judge Economics Simulator</strong>…", "bot");
+      goToTab("sim");
+    } else {
+      appendKopiMsg("Woof! Try asking about: <strong>urgent pet</strong>, <strong>help for free</strong>, <strong>is money safe</strong>, <strong>report scam</strong>, <strong>Stripe/PayPal</strong>, <strong>currency</strong>, <strong>admin login</strong>, or any pet name (e.g. <em>Kopi</em>, <em>Milo</em>, <em>Suri</em>)!", "bot");
+    }
+  }
+
+  if (mascotBtn && kopiDrawer) {
+    mascotBtn.addEventListener("click", () => {
+      const opening = !kopiDrawer.classList.contains("open");
+      kopiDrawer.classList.toggle("open");
+      const buddy = document.getElementById("mascotBuddy");
+      buddy.classList.toggle("happy", opening);
+      buddy.classList.toggle("looking", opening);
+      buddy.classList.toggle("drawer-open", opening);
+      if (opening && kopiInput) setTimeout(() => kopiInput.focus(), 120);
+    });
+  }
+
+  // Periodic natural gaze: rests gently angled, turns to user every ~6s and smoothly opens mouth for a silent "Woof! Woof!"
+  const woofLines = [
+    "Woof! Woof! Help me reach home 🥺",
+    "Woof! Even 1 meal helps a friend 💛",
+    "Woof! Tap me to ask anything! 🐾",
+    "Woof! Found an injured stray? Tap Rescue SOS 🚨",
+  ];
+  let woofIdx = 0;
+  setInterval(() => {
+    const buddy = document.getElementById("mascotBuddy");
+    const bubble = document.getElementById("mascotBubble");
+    if (!buddy || !bubble || buddy.style.display === "none" || buddy.classList.contains("drawer-open") || buddy.classList.contains("happy")) return;
+    woofIdx = (woofIdx + 1) % woofLines.length;
+    bubble.textContent = woofLines[woofIdx];
+    buddy.classList.add("looking");
+    // Two gentle silent "woof" mouth-open pulses (no jumping!)
+    setTimeout(() => buddy.classList.add("barking"), 280);
+    setTimeout(() => buddy.classList.remove("barking"), 720);
+    setTimeout(() => buddy.classList.add("barking"), 940);
+    setTimeout(() => buddy.classList.remove("barking"), 1420);
+    setTimeout(() => {
+      if (!buddy.classList.contains("drawer-open") && !buddy.classList.contains("happy")) {
+        buddy.classList.remove("looking");
+        buddy.classList.remove("barking");
+      }
+    }, 2800);
+  }, 6200);
+  const kopiClose = document.getElementById("kopiClose");
+  if (kopiClose && kopiDrawer) {
+    kopiClose.addEventListener("click", () => {
+      kopiDrawer.classList.remove("open");
+      const buddy = document.getElementById("mascotBuddy");
+      buddy.classList.remove("happy");
+      buddy.classList.remove("drawer-open");
+    });
+  }
+  const kopiForm = document.getElementById("kopiForm");
+  if (kopiForm) {
+    kopiForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = kopiInput.value.trim();
+      if (!val) return;
+      appendKopiMsg(val, "user");
+      kopiInput.value = "";
+      handleKopiQuery(val);
+    });
+  }
+  document.querySelectorAll("[data-kcmd]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const map = { about: "Information about this site", urgent: "Most urgent pet", free: "Help for free", safe: "Is my money safe?", report: "Report a scam", admin: "Admin login" };
+      const text = map[btn.dataset.kcmd] || btn.dataset.kcmd;
+      appendKopiMsg(text, "user");
+      handleKopiQuery(text);
+    });
+  });
+  if (mascotClose) {
+    mascotClose.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("mascotBuddy").style.display = "none";
+      if (kopiDrawer) kopiDrawer.classList.remove("open");
+    });
+  }
+
+  const viewToggle = document.getElementById("viewModeToggle");
+  if (viewToggle) {
+    viewToggle.addEventListener("click", () => {
+      judgeTechMode = !judgeTechMode;
+      document.getElementById("heroDonorStats").style.display = judgeTechMode ? "none" : "grid";
+      document.getElementById("heroJudgeStats").style.display = judgeTechMode ? "grid" : "none";
+      const pn = document.getElementById("previewNotice");
+      if (pn && bundle.isDemoPreview) pn.style.display = judgeTechMode ? "flex" : "none";
+      const hb = document.getElementById("dataModeBadge");
+      if (hb && bundle.isDemoPreview) hb.style.display = judgeTechMode ? "inline-flex" : "none";
+      document.getElementById("heroTitle").textContent = judgeTechMode
+        ? "Don't just fund the wait. Fund the unlock."
+        : "Every pet deserves a faster way home.";
+      document.getElementById("heroDesc").textContent = judgeTechMode
+        ? "Edge-native causal fundraising OS built for PetFinder.my — AI Fur Good. Zero paid LLM APIs, <15 KB browser inference bundle, fairness-constrained knapsack allocation, and TrustShield abuse protection."
+        : "Fund verified vaccines, sterilization, and daily care with safe escrow protection — or spend 30 seconds helping improve a rescue listing with zero cash required. Every donation protects overlooked senior and injured pets first.";
+      viewToggle.textContent = judgeTechMode
+        ? "View: Judge Tech (Switch to Donor)"
+        : "View: Donor (Switch to Judge Tech)";
+    });
+  }
+
+  // ---- OPTIONAL DONOR ACCOUNT & PERSONAL HISTORY MODAL ----
+  let dnMode = "login";
+  const donorModal = document.getElementById("donorModal");
+  const dnAuthMsg = document.getElementById("dnAuthMsg");
+
+  function showDnMsg(text, ok) {
+    dnAuthMsg.style.display = "block";
+    dnAuthMsg.className = "result-banner " + (ok ? "pass" : "fail");
+    dnAuthMsg.textContent = text;
+  }
+
+  function renderDonorModal() {
+    dnAuthMsg.style.display = "none";
+    const authView = document.getElementById("dnAuthView");
+    const histView = document.getElementById("dnHistoryView");
+    if (!donorSession) {
+      authView.style.display = "block";
+      histView.style.display = "none";
+      const credWrap = document.getElementById("dnCredentialsWrap");
+      const forgotWrap = document.getElementById("dnForgotWrap");
+      if (credWrap) credWrap.style.display = dnMode === "forgot" ? "none" : "block";
+      if (forgotWrap) forgotWrap.style.display = dnMode === "forgot" ? "block" : "none";
+      document.getElementById("dnNameWrap").style.display = dnMode === "signup" ? "block" : "none";
+      document.getElementById("dnAuthSubmitBtn").textContent = dnMode === "signup" ? "Create Free Account" : "Log In & View My History";
+      document.querySelectorAll("[data-dnmode]").forEach((b) => b.classList.toggle("active", b.dataset.dnmode === dnMode));
+      return;
+    }
+    authView.style.display = "none";
+    histView.style.display = "block";
+    const mine = donorHistory.filter((h) => h.userEmail === donorSession.email);
+    const totalFundedRM = mine.filter((h) => h.type === "donation").reduce((s, h) => s + (h.amountRM || 0), 0);
+    const adoptCount = mine.filter((h) => h.type === "adoption").length;
+    const bioCount = mine.filter((h) => h.type === "bio").length;
+    document.getElementById("dnUserLabel").textContent = `${donorSession.name} (${donorSession.email})`;
+    document.getElementById("dnUserStats").textContent = `Funded: ${fmt(totalFundedRM)} • Adoptions: ${adoptCount} • Free Bio Edits: ${bioCount}`;
+    const listEl = document.getElementById("dnLedgerList");
+    if (!mine.length) {
+      listEl.innerHTML = `<div class="result-banner">No activity saved under this account yet. Fund any pet's care, send a free adoption request, or rewrite a bio — every action will appear here!</div>`;
+      return;
+    }
+    listEl.innerHTML = mine.map((h) => {
+      const icon = h.type === "donation" ? "💛" : h.type === "adoption" ? "🏡" : "✍️";
+      const val = h.type === "donation" ? fmt(h.amountRM) : (h.type === "adoption" ? "Free Inquiry" : "Free Youth Help");
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;">
+        <div><strong>${icon} ${h.petName}</strong> — ${h.note}<div style="font-size:0.72rem;color:var(--muted);">${h.at}</div></div>
+        <span class="pill pill-green" style="white-space:nowrap;">${val}</span>
+      </div>`;
+    }).join("");
+  }
+
+  document.getElementById("donorAccountBtn").addEventListener("click", () => {
+    renderDonorModal();
+    donorModal.classList.add("open");
+  });
+  document.getElementById("dnClose").addEventListener("click", () => donorModal.classList.remove("open"));
+  document.querySelectorAll("[data-dnmode]").forEach((b) => {
+    b.addEventListener("click", () => { dnMode = b.dataset.dnmode; renderDonorModal(); });
+  });
+  document.getElementById("dnAuthSubmitBtn").addEventListener("click", () => {
+    const email = document.getElementById("dnEmailInput").value.trim().toLowerCase();
+    const pass = document.getElementById("dnPassInput").value;
+    const name = document.getElementById("dnNameInput").value.trim() || email.split("@")[0];
+    if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) { showDnMsg("Enter a valid email address.", false); return; }
+    if (!pass || pass.length < 6) { showDnMsg("Password must be at least 6 characters.", false); return; }
+    const hash = simpleHash(`${email}:${pass}`);
+    if (dnMode === "signup") {
+      if (donorUsers[email]) { showDnMsg("Account already exists. Switch to Log In.", false); return; }
+      donorUsers[email] = { email, name, hash };
+      donorSession = { email, name };
+      // Attach any guest actions from this session to the newly created account!
+      donorHistory.forEach((h) => { if (h.userEmail === "guest") h.userEmail = email; });
+      saveDonorState();
+      updateDonorHeaderBtn();
+      renderDonorModal();
+      showToast(`Welcome ${name}! Your impact history is now saved.`);
+    } else {
+      const rec = donorUsers[email];
+      if (!rec || rec.hash !== hash) { showDnMsg("Incorrect email or password.", false); return; }
+      donorSession = { email: rec.email, name: rec.name };
+      saveDonorState();
+      updateDonorHeaderBtn();
+      renderDonorModal();
+      showToast(`Welcome back, ${rec.name}!`);
+    }
+  });
+  document.getElementById("dnLogoutBtn").addEventListener("click", () => {
+    donorSession = null;
+    saveDonorState();
+    updateDonorHeaderBtn();
+    renderDonorModal();
+    showToast("Logged out of donor account.");
+  });
+
+  const dnSendResetBtn = document.getElementById("dnSendResetBtn");
+  if (dnSendResetBtn) {
+    dnSendResetBtn.addEventListener("click", () => {
+      const email = document.getElementById("dnForgotEmail").value.trim().toLowerCase();
+      const rec = donorUsers[email];
+      if (!rec) { showDnMsg("No donor account found for that email.", false); return; }
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      rec.resetCode = code;
+      rec.resetExpires = Date.now() + 10 * 60 * 1000;
+      saveDonorState();
+      document.getElementById("dnResetCodeStep").style.display = "block";
+      showDnMsg(`Demo reset code generated: ${code} (expires in 10 min; live production sends via email).`, true);
+    });
+  }
+  const dnConfirmResetBtn = document.getElementById("dnConfirmResetBtn");
+  if (dnConfirmResetBtn) {
+    dnConfirmResetBtn.addEventListener("click", () => {
+      const email = document.getElementById("dnForgotEmail").value.trim().toLowerCase();
+      const code = document.getElementById("dnResetCode").value.trim();
+      const newPass = document.getElementById("dnResetNewPass").value;
+      const rec = donorUsers[email];
+      if (!rec || !rec.resetCode) { showDnMsg("Request a reset code first.", false); return; }
+      if (Date.now() > (rec.resetExpires || 0)) { showDnMsg("Reset code expired. Send a new one.", false); return; }
+      if (code !== rec.resetCode) { showDnMsg("Incorrect 6-digit code.", false); return; }
+      if (!newPass || newPass.length < 6) { showDnMsg("New password must be at least 6 characters.", false); return; }
+      rec.hash = simpleHash(`${email}:${newPass}`);
+      delete rec.resetCode;
+      delete rec.resetExpires;
+      saveDonorState();
+      dnMode = "login";
+      document.getElementById("dnResetCodeStep").style.display = "none";
+      renderDonorModal();
+      showDnMsg("Password updated! Sign in now with your new password.", true);
+    });
+  }
+
+  // ---- EMERGENCY STREET-RESCUE SOS WORKFLOW ----
+  const SOS_KEY = "pawpulse_sos_alerts_v1";
+  let sosAlerts = [];
+  try {
+    const rawSos = JSON.parse(localStorage.getItem(SOS_KEY) || "[]");
+    if (Array.isArray(rawSos)) sosAlerts = rawSos;
+  } catch (_) {}
+  function saveSosAlerts() {
+    try { localStorage.setItem(SOS_KEY, JSON.stringify(sosAlerts)); } catch (_) {}
+  }
+
+  function renderSosInbox() {
+    const box = document.getElementById("sosInbox");
+    if (!box) return;
+    if (!sosAlerts.length) {
+      box.innerHTML = `<span style="color:var(--muted);">No emergency SOS alerts yet. Citizens can report injured strays using the red <strong>🚨 Rescue SOS</strong> button.</span>`;
+      return;
+    }
+    box.innerHTML = sosAlerts.map((a) => {
+      const urgColor = a.urgency === "CRITICAL" ? "#a73a20" : a.urgency === "URGENT" ? "#8c5d06" : "#0a4d40";
+      return `<div style="padding:9px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:#fff;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="color:${urgColor};">[${a.urgency}] ${a.species}</strong> • ${a.location}
+            <div style="font-size:0.75rem;color:var(--muted);">${a.shelterName} • Reporter: ${a.contact} • ${a.createdAt}</div>
+            ${a.note ? `<div style="font-size:0.78rem;margin-top:3px;">“${a.note}”</div>` : ""}
+          </div>
+          <button type="button" class="chip ${a.status === "Rescued" ? "active" : ""}" data-sos-status="${a.id}">
+            ${a.status === "Rescued" ? "✓ Rescued" : a.status === "Dispatched" ? "🚑 Dispatched" : "Mark Dispatched"}
+          </button>
+        </div>
+        ${a.photoDataUrl ? `<img src="${a.photoDataUrl}" alt="SOS photo" style="margin-top:6px;max-height:110px;border-radius:8px;border:1px solid var(--border);" />` : ""}
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-sos-status]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rec = sosAlerts.find((x) => x.id === btn.dataset.sosStatus);
+        if (!rec) return;
+        rec.status = rec.status === "Open" ? "Dispatched" : (rec.status === "Dispatched" ? "Rescued" : "Open");
+        saveSosAlerts();
+        renderSosInbox();
+        showToast(`SOS alert marked as ${rec.status}.`);
+      });
+    });
+  }
+
+  function openSosModal() {
+    const sel = document.getElementById("sosShelter");
+    if (sel) {
+      sel.innerHTML = Object.values(shelters).map((s) =>
+        `<option value="${s.id}">${s.name}${s.phone ? " (" + s.phone + ")" : ""}</option>`
+      ).join("");
+    }
+    const st = document.getElementById("sosGpsStatus");
+    if (st) st.textContent = "";
+    document.getElementById("sosModal").classList.add("open");
+  }
+  function closeSosModal() { document.getElementById("sosModal").classList.remove("open"); }
+
+  const openSosBtn = document.getElementById("openSosBtn");
+  if (openSosBtn) openSosBtn.addEventListener("click", openSosModal);
+  const sosClose = document.getElementById("sosClose");
+  if (sosClose) sosClose.addEventListener("click", closeSosModal);
+  const sosCancelBtn = document.getElementById("sosCancelBtn");
+  if (sosCancelBtn) sosCancelBtn.addEventListener("click", closeSosModal);
+
+  const sosGpsBtn = document.getElementById("sosGpsBtn");
+  if (sosGpsBtn) {
+    sosGpsBtn.addEventListener("click", () => {
+      const st = document.getElementById("sosGpsStatus");
+      if (!navigator.geolocation) {
+        if (st) st.textContent = "GPS not supported in this browser — type landmark manually.";
+        return;
+      }
+      if (st) st.textContent = "Locating…";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lon = pos.coords.longitude.toFixed(5);
+          document.getElementById("sosLocation").value = `GPS: ${lat}, ${lon}`;
+          if (st) st.textContent = `Coordinates captured (${lat}, ${lon}).`;
+        },
+        () => {
+          if (st) st.textContent = "Location permission denied — please type street/landmark manually.";
+        },
+        { timeout: 6000 }
+      );
+    });
+  }
+
+  const sosSubmitBtn = document.getElementById("sosSubmitBtn");
+  if (sosSubmitBtn) {
+    sosSubmitBtn.addEventListener("click", () => {
+      const loc = document.getElementById("sosLocation").value.trim();
+      const contact = document.getElementById("sosContact").value.trim();
+      if (!loc || !contact) {
+        showToast("Please enter location and your phone/WhatsApp.");
+        return;
+      }
+      const sh = getShelter(document.getElementById("sosShelter").value);
+      readImageAsDataUrl(document.getElementById("sosPhoto"), (photoDataUrl) => {
+        sosAlerts.unshift({
+          id: "SOS-" + Date.now().toString().slice(-6),
+          urgency: document.getElementById("sosUrgency").value,
+          species: document.getElementById("sosSpecies").value,
+          shelterId: sh.id,
+          shelterName: sh.name,
+          location: loc,
+          note: document.getElementById("sosNote").value.trim(),
+          contact,
+          photoDataUrl: photoDataUrl || "",
+          status: "Open",
+          createdAt: new Date().toLocaleString(),
+        });
+        saveSosAlerts();
+        recordDonorEvent({ type: "bio", petName: "Street Rescue SOS", amountRM: 0, note: `SOS alert sent to ${sh.name} (${loc})` });
+        closeSosModal();
+        document.getElementById("sosLocation").value = "";
+        document.getElementById("sosNote").value = "";
+        document.getElementById("sosContact").value = "";
+        document.getElementById("sosPhoto").value = "";
+        renderSosInbox();
+        showToast(`🚨 SOS sent to ${sh.name}!${sh.phone ? " Hotline: " + sh.phone : ""}`);
+      });
+    });
+  }
+  renderSosInbox();
+
+  // Share a specific pet (to split care cost with friends!) or share the whole website
+  async function sharePetOrSite(pet) {
+    const baseUrl = window.location.href.split("?")[0].split("#")[0];
+    const url = pet ? `${baseUrl}?pet=${encodeURIComponent(pet.id)}` : baseUrl;
+    const pu = pet ? (pet.bestPaidUnlock || pet.bestUnlock) : null;
+    const text = pet
+      ? `Help me pitch in for ${pet.name} (${pet.species})! Even $0.50 helps — ${pu.title} (${fmt(pu.costRM)}) or 1 meal (${fmt(pet.dailyCareRM / 2)}) via safe escrow:`
+      : `Help animal shelters fund food, vaccines & faster adoptions — donate from 1¢, send Rescue SOS, or help for FREE in 30s on PawPulse Care:`;
+    const title = pet ? `Help ${pet.name} on PawPulse Care` : "PawPulse Care — Every Heartbeat Deserves a Safe Way Home";
+    const fullMsg = `${text} ${url}`;
+
+    // Only invoke native Web Share API on http(s) — calling it on file:// causes browser errors!
+    const canWebShare = (window.location.protocol === "https:" || window.location.protocol === "http:") && typeof navigator.share === "function";
+    if (canWebShare) {
+      try {
+        await navigator.share({ title, text, url });
+        showToast(pet ? `Shared ${pet.name}'s direct link!` : "Shared PawPulse Care!");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return; // user cancelled share sheet
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(fullMsg);
+        showToast(pet ? `Copied ${pet.name}'s fundraising & adoption link! Paste in WhatsApp or chat.` : "Copied PawPulse Care link to help shelter pets get funded & adopted!");
+        return;
+      } catch (_) {}
+    }
+    // Safe fallback that never throws on file://
+    const ta = document.createElement("textarea");
+    ta.value = fullMsg;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showToast(pet ? `Copied ${pet.name}'s link!` : "Copied PawPulse Care link!"); }
+    catch (_) { showToast(`Link ready: ${url}`); }
+    ta.remove();
+  }
+
+  const shareSiteBtn = document.getElementById("shareSiteBtn");
+  if (shareSiteBtn) shareSiteBtn.addEventListener("click", () => sharePetOrSite(null));
+
+  const orgAdminBtn = document.getElementById("orgAdminBtn");
+  if (orgAdminBtn) {
+    orgAdminBtn.addEventListener("click", openTrustModal);
+  }
+
+  // Deep-link auto-open (?pet=PF-DEMO-01) so friends redirected from a shared link land straight on that exact pet!
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const sharedPetId = params.get("pet");
+    if (sharedPetId) {
+      const targetPet = scoredPets.find((p) => p.id === sharedPetId);
+      if (targetPet) {
+        goToTab("hub");
+        openCheckout(targetPet);
+        showToast(`Opened ${targetPet.name} from shared link — pitch in any amount!`);
+      }
+    }
+  } catch (_) {}
+
+  // Global live currency switcher (MYR / USD / INR / EUR / GBP / SGD)
+  if (currencySelect) {
+    currencySelect.addEventListener("change", () => {
+      currentCurrency = currencySelect.value;
+      try { localStorage.setItem(CURRENCY_KEY, currentCurrency); } catch (_) {}
+      refreshImpactWallet();
+      renderPets();
+      runTwinMatch();
+      renderSim();
+      renderTrustTab();
+      if (document.getElementById("checkoutModal").classList.contains("open") && ckPet) {
+        openCheckout(ckPet);
+      }
+      const extra = (currentCurrency === "INR" || currentCurrency === "CNY") ? " (approx. FX preview; PayPal cross-border settles in USD)" : " (approx. FX preview)";
+      showToast(`Switched display currency to ${currentCurrency}${extra}`);
+    });
+  }
+})();
