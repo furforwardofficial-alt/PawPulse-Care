@@ -241,6 +241,38 @@
 
   let totalRM = 0, totalDays = 0;
   const fundedSet = new Set();
+  const PET_RAISED_KEY = "pawpulse_pet_raised_v1";
+  const PET_BILLS_KEY = "pawpulse_pet_bills_v1";
+  let petRaisedMap = {};
+  let petBillOverrides = {};
+  try { petRaisedMap = JSON.parse(localStorage.getItem(PET_RAISED_KEY) || "{}") || {}; } catch (_) {}
+  try { petBillOverrides = JSON.parse(localStorage.getItem(PET_BILLS_KEY) || "{}") || {}; } catch (_) {}
+
+  function getPetBill(p) {
+    const ov = petBillOverrides[p.id];
+    return {
+      need: ov && ov.customNeed !== undefined ? ov.customNeed : (p.customNeed || ""),
+      costRM: ov && ov.customCostRM !== undefined ? Number(ov.customCostRM) || 0 : (Number(p.customCostRM) || 0),
+    };
+  }
+  function getPetTargetRM(p) {
+    const b = getPetBill(p);
+    return +Math.max(1, (Number(p.fullCareTargetRM) || 0) + b.costRM).toFixed(2);
+  }
+  function getPetRaisedRM(petId) {
+    return +(Number(petRaisedMap[petId]) || 0).toFixed(2);
+  }
+  function getPetRemainingRM(p) {
+    return +Math.max(0, getPetTargetRM(p) - getPetRaisedRM(p.id)).toFixed(2);
+  }
+  function addPetRaisedRM(petId, amtRM) {
+    petRaisedMap[petId] = +(getPetRaisedRM(petId) + Number(amtRM || 0)).toFixed(2);
+    try { localStorage.setItem(PET_RAISED_KEY, JSON.stringify(petRaisedMap)); } catch (_) {}
+  }
+  function savePetBillOverride(petId, need, costRM) {
+    petBillOverrides[petId] = { customNeed: String(need || "").trim(), customCostRM: +Math.max(0, Number(costRM) || 0).toFixed(2) };
+    try { localStorage.setItem(PET_BILLS_KEY, JSON.stringify(petBillOverrides)); } catch (_) {}
+  }
   const STORAGE_KEY = "furforward_shelters_v1";
   function defaultShelters() {
     return {
@@ -374,12 +406,18 @@
       const avatarHtml = petPhotos.length
         ? `<img src="${petPhotos[0]}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;cursor:zoom-in;" data-zoom-pet="${p.id}" />`
         : (p.emoji || (p.species === "Dog" ? "🐕" : "🐈"));
+      const billInfo = getPetBill(p);
+      const targetRM = getPetTargetRM(p);
+      const raisedRM = getPetRaisedRM(p.id);
+      const remainingRM = getPetRemainingRM(p);
+      const goalReached = remainingRM <= 0.01;
+      const fundedPct = Math.min(100, Math.round((raisedRM / Math.max(1, targetRM)) * 100));
       const billParts = [];
       const vaxItem = (p.unlocks || []).find((x) => x.key === "vaccinated");
       const sterItem = (p.unlocks || []).find((x) => x.key === "sterilized");
       if (vaxItem) billParts.push(`Vaccine (${fmt(vaxItem.costRM)})`);
       if (sterItem) billParts.push(`Sterilize (${fmt(sterItem.costRM)})`);
-      if (p.customNeed && p.customCostRM > 0) billParts.push(`${p.customNeed} (${fmt(p.customCostRM)})`);
+      if (billInfo.need && billInfo.costRM > 0) billParts.push(`${billInfo.need} (${fmt(billInfo.costRM)})`);
       billParts.push(`Food (${fmt(p.dailyCareRM)}/day)`);
       const careBillLine = billParts.join(" + ");
       return `
@@ -413,14 +451,21 @@
             <div class="u-title">💛 Real Care Needed • ${u.roi}× Impact</div>
             <div class="u-val">${u.title} — ${fmt(u.costRM)}</div>
             <div class="u-sub"><strong>AI Care Bill:</strong> ${careBillLine}</div>
-            <div class="u-sub" style="margin-top:2px;"><strong>1 Meal:</strong> ${fmt(p.dailyCareRM / 2)} • <strong>Full Wait (~${p.expectedDays}d):</strong> ${fmt(p.fullCareTargetRM + (p.customCostRM || 0))}</div>
-            <div class="u-sub" style="margin-top:3px;">Give <strong>any amount</strong> (from 1¢ up!) • Est. ${u.daysSaved} fewer waiting days.</div>
+            <div class="u-sub" style="margin-top:2px;"><strong>1 Meal:</strong> ${fmt(p.dailyCareRM / 2)} • <strong>Full Goal (~${p.expectedDays}d):</strong> ${fmt(targetRM)}</div>
+            <div style="margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.72rem;font-weight:700;color:var(--brand-dark);margin-bottom:3px;">
+                <span>Raised: ${fmt(raisedRM)} / ${fmt(targetRM)}</span>
+                <span>${goalReached ? "🎉 Goal Reached!" : `${fmt(remainingRM)} left`}</span>
+              </div>
+              <div class="meter" style="height:6px;"><span style="width:${fundedPct}%;background:${goalReached ? "var(--brand)" : "var(--gold)"};"></span></div>
+            </div>
+            <div class="u-sub" style="margin-top:4px;">Give <strong>any partial amount</strong> • Anti-overfunding cap protects donors.</div>
             ${p.needsStoryHelp ? `<div class="u-sub" style="margin-top:4px;">No spare cash? <button type="button" data-goto-youth="${p.id}" style="background:none;border:none;color:var(--brand-dark);font-weight:800;text-decoration:underline;cursor:pointer;font-size:0.75rem;padding:0;">Help for FREE — improve ${p.name}'s bio (30s) →</button></div>` : ""}
           </div>
           <div class="card-actions">
             <button class="btn btn-brand" style="flex:1 1 110px;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-adopt="${p.id}">🏡 Adopt Me</button>
-            <button class="btn ${tr.frozen ? "btn-done" : (done ? "btn-done" : "btn-primary")}" style="flex:1 1 110px;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-fund="${p.id}" ${tr.frozen ? "disabled" : ""}>
-              ${tr.frozen ? "⚠ Frozen" : (done ? "✓ Funded" : `💛 Fund (${fmt(u.costRM)}+)`)}
+            <button class="btn ${tr.frozen || goalReached ? "btn-done" : "btn-primary"}" style="flex:1 1 110px;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-fund="${p.id}" ${tr.frozen || goalReached ? "disabled" : ""}>
+              ${tr.frozen ? "⚠ Frozen" : (goalReached ? "✓ Goal Reached" : `💛 Fund (${fmt(Math.min(u.costRM, remainingRM))}+)`)}
             </button>
             <button class="btn-share" data-share="${p.id}" title="Share ${p.name}'s direct link — raise funds for ${u.title} or help ${p.name} get adopted!" aria-label="Share ${p.name} for fundraising or adoption" style="padding:7px 9px;flex-shrink:0;">🔗</button>
             <button class="btn-report" data-report="${p.shelterId}" data-petname="${p.name}" title="Report suspicious shelter" aria-label="Report shelter" style="padding:7px 9px;flex-shrink:0;">🚩</button>
@@ -1022,21 +1067,29 @@
     const rcBtn = document.getElementById("ckReceiptBtn");
     if (rcBtn) rcBtn.style.display = "none";
     const sh = getShelter(pet.shelterId);
+    const remainingRM = getPetRemainingRM(pet);
+    const targetRM = getPetTargetRM(pet);
+    const raisedRM = getPetRaisedRM(pet.id);
+    if (remainingRM <= 0.01) {
+      showToast(`${pet.name}'s full care goal (${fmt(targetRM)}) is already 100% funded! Anti-overfunding lock active.`);
+      return;
+    }
     const mealRM = +(pet.dailyCareRM / 2).toFixed(2);
     const fx = FurForwardPayments.FX_FROM_MYR[currentCurrency] || FurForwardPayments.FX_FROM_MYR.MYR;
     document.getElementById("ckTitle").textContent = `💛 Fund ${pet.name}'s Care (Not Adopting)`;
-    document.getElementById("ckSubtitle").textContent = `Want to adopt ${pet.name}? Close this and tap "🏡 Adopt Me" (free). Here you can give any amount (from 1 penny up!) to fund real food & medical care (~${pet.expectedDays}d wait).`;
+    document.getElementById("ckSubtitle").textContent = `Raised ${fmt(raisedRM)} of ${fmt(targetRM)} (${fmt(remainingRM)} remaining). Give any partial amount up to ${fmt(remainingRM)} — anti-overfunding cap prevents excess collection.`;
     const pu = pet.bestPaidUnlock || pet.bestUnlock;
-    const opts = [
+    const rawOpts = [
       { label: `1 Meal (${fmt(mealRM)})`, val: mealRM },
       { label: `1 Day Food (${fmt(pet.dailyCareRM)})`, val: pet.dailyCareRM },
       { label: `7 Days Food (${fmt(pet.dailyCareRM * 7)})`, val: +(pet.dailyCareRM * 7).toFixed(2) },
     ];
     if (pu && pu.key !== "meal" && pu.key !== "care" && pu.costRM > 0) {
-      opts.push({ label: `${pu.title} (${fmt(pu.costRM)})`, val: pu.costRM });
+      rawOpts.push({ label: `${pu.title} (${fmt(pu.costRM)})`, val: pu.costRM });
     }
-    opts.push({ label: `Full Wait (~${Math.round(pet.expectedDays)}d: ${fmt(pet.fullCareTargetRM)})`, val: pet.fullCareTargetRM });
-    ckAmount = mealRM;
+    const opts = rawOpts.filter((o) => o.val <= remainingRM + 0.01);
+    opts.push({ label: `Remaining Goal (${fmt(remainingRM)})`, val: remainingRM });
+    ckAmount = Math.min(mealRM, remainingRM);
     const customInput = document.getElementById("ckCustomAmount");
     const customLabel = document.getElementById("ckCustomLabel");
     if (customLabel) customLabel.textContent = `Custom (${currentCurrency}):`;
@@ -1135,9 +1188,25 @@
     const sh = getShelter(ckPet.shelterId);
     const tr = FurForwardEngine.computeTrustTier(sh);
     if (tr.frozen) { showToast("Blocked: shelter payouts are frozen."); return; }
+    const remainingRM = getPetRemainingRM(ckPet);
+    if (remainingRM <= 0.01) {
+      showToast(`${ckPet.name}'s care goal is already 100% funded!`);
+      document.getElementById("checkoutModal").classList.remove("open");
+      return;
+    }
+    if (ckAmount > remainingRM + 0.02) {
+      const fx = FurForwardPayments.FX_FROM_MYR[currentCurrency] || FurForwardPayments.FX_FROM_MYR.MYR;
+      ckAmount = remainingRM;
+      const customInput = document.getElementById("ckCustomAmount");
+      if (customInput) customInput.value = (ckAmount * fx.rate).toFixed(2);
+      updateCheckoutBreakdown();
+      showToast(`Anti-overfunding cap: max remaining needed for ${ckPet.name} is ${fmt(remainingRM)}. Adjusted automatically — click Confirm to proceed.`);
+      return;
+    }
     sh.raisedRM = (sh.raisedRM || 0) + ckAmount;
     saveShelters();
-    fundedSet.add(ckPet.id);
+    addPetRaisedRM(ckPet.id, ckAmount);
+    if (getPetRemainingRM(ckPet) <= 0.01) fundedSet.add(ckPet.id);
     const freqLabel = ckFrequency === "Monthly" ? "Monthly Care Sponsor" : "One-Time Gift";
     recordDonorEvent({ type: "donation", petName: ckPet.name, amountRM: ckAmount, note: `${freqLabel} via ${ckGateway.toUpperCase()} (${sh.name})` });
     const eqDays = Math.min(ckPet.expectedDays, +(ckAmount / ckPet.dailyCareRM).toFixed(1));
@@ -1328,11 +1397,36 @@
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-top:5px;border:1px solid var(--border);border-radius:8px;gap:8px;">
         <span style="display:flex;align-items:center;gap:6px;">
           ${pPhotos.length ? `<img src="${pPhotos[0]}" alt="${p.name}" data-admin-zoom="${p.id}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;cursor:zoom-in;border:1px solid var(--border);" title="Click to view ${pPhotos.length} photo(s)" />` : (p.species === "Dog" ? "🐕" : "🐈")}
-          <span><strong>${p.name}</strong> (${p.ageMonths}m${pPhotos.length ? ` • ${pPhotos.length} photo${pPhotos.length > 1 ? "s" : ""}` : ""})</span>
+          <span>
+          <strong>${p.name}</strong> (${p.ageMonths}m${pPhotos.length ? ` • ${pPhotos.length} photo${pPhotos.length > 1 ? "s" : ""}` : ""})
+          <small style="display:block;color:var(--muted);font-size:0.72rem;">Goal: ${fmt(getPetTargetRM(p))} • Raised: ${fmt(getPetRaisedRM(p.id))}</small>
         </span>
-        <button type="button" class="btn-report" data-delpet="${p.id}">Delete</button>
+        </span>
+        <span style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="btn-soft" style="padding:4px 8px;font-size:0.74rem;border-radius:6px;border:1px solid var(--border);cursor:pointer;" data-editbill="${p.id}">+ Bill / Target</button>
+          <button type="button" class="btn-report" data-delpet="${p.id}">Delete</button>
+        </span>
       </div>`;
     }).join("");
+    box.querySelectorAll("[data-editbill]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === btn.dataset.editbill);
+        if (!pet) return;
+        const fx = FurForwardPayments.FX_FROM_MYR[currentCurrency] || FurForwardPayments.FX_FROM_MYR.MYR;
+        const cur = getPetBill(pet);
+        const need = window.prompt(`Verified extra need for ${pet.name} (e.g. Surgery, Boarding, Vaccines):`, cur.need || "Extra Vet & Shelter Care");
+        if (need === null) return;
+        const curDisp = +(cur.costRM * fx.rate).toFixed(2);
+        const amtStr = window.prompt(`Extra cost in ${currentCurrency} (adds to ${pet.name}'s funding goal):`, String(curDisp));
+        if (amtStr === null) return;
+        const amtDisp = parseFloat(amtStr);
+        if (isNaN(amtDisp) || amtDisp < 0) { showToast("Enter a valid non-negative amount."); return; }
+        savePetBillOverride(pet.id, need, amtDisp / (fx.rate || 1));
+        renderShelterPets(shelterId);
+        try { renderPets(); } catch (e) { console.error("renderPets:", e); }
+        showToast(`Updated ${pet.name}'s verified care bill & funding goal!`);
+      });
+    });
     box.querySelectorAll("[data-admin-zoom]").forEach((img) => {
       img.addEventListener("click", () => {
         const pet = scoredPets.find((x) => x.id === img.dataset.adminZoom);
