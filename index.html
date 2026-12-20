@@ -993,17 +993,26 @@
         <h3 id="shareModalTitle" style="margin:0;">📣 Share &amp; Create Social Post</h3>
         <button type="button" id="shareModalClose" style="background:none;border:none;font-size:1.35rem;cursor:pointer;color:var(--muted);" aria-label="Close share dialog">×</button>
       </div>
-      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;" id="shareModalSub">Ready-to-post message with live link &amp; donation details — share on WhatsApp or social media in 1 click!</p>
-      <textarea id="sharePreviewText" rows="7" readonly style="width:100%;font-size:0.8rem;line-height:1.45;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);resize:none;"></textarea>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;" id="shareModalSub">Ready-to-post ad poster + caption — share on WhatsApp, Instagram, Facebook, LinkedIn, or Telegram!</p>
+      <div style="display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="flex:0 0 132px;display:flex;flex-direction:column;gap:6px;align-items:center;">
+          <canvas id="sharePosterCanvas" width="1080" height="1080" style="width:132px;height:132px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);"></canvas>
+          <button type="button" id="shareDownloadImgBtn" class="btn btn-soft" style="width:100%;padding:6px 8px;font-size:0.72rem;">⬇️ Save Ad Image</button>
+        </div>
+        <textarea id="sharePreviewText" rows="7" readonly style="flex:1;min-width:210px;font-size:0.78rem;line-height:1.42;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);resize:none;"></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
         <a id="shareWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-brand" style="text-decoration:none;text-align:center;">💬 WhatsApp</a>
-        <a id="shareXBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">𝕏 Post on X</a>
+        <button type="button" id="shareIgBtn" class="btn btn-soft">📸 Instagram Post</button>
         <a id="shareFbBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">📘 Facebook</a>
         <a id="shareLiBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">💼 LinkedIn</a>
         <a id="shareTgBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">✈️ Telegram</a>
-        <button type="button" id="shareCopyBtn" class="btn btn-soft">📋 Copy Post</button>
+        <a id="shareXBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">𝕏 Post on X</a>
       </div>
-      <button type="button" id="shareNativeBtn" class="btn btn-soft" style="display:none;width:100%;margin-top:8px;">📱 More Apps / Instagram</button>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button type="button" id="shareCopyBtn" class="btn btn-soft" style="flex:1;">📋 Copy Caption &amp; Link</button>
+        <button type="button" id="shareNativeBtn" class="btn btn-soft" style="display:none;flex:1;">📱 Share Image + Text</button>
+      </div>
     </div>
   </div>
 

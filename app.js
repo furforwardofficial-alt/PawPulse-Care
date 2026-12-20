@@ -1952,6 +1952,110 @@
     ta.remove();
   }
 
+  function buildSharePoster(pet, minGift) {
+    const canvas = document.getElementById("sharePosterCanvas");
+    if (!canvas || typeof canvas.getContext !== "function") return;
+    const ctx = canvas.getContext("2d");
+    const W = 1080, H = 1080;
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, "#0b5244");
+    grad.addColorStop(0.55, "#11725e");
+    grad.addColorStop(1, "#1b8e73");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Soft glowing lake aura
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.beginPath(); ctx.arc(900, 180, 260, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(160, 920, 220, 0, Math.PI * 2); ctx.fill();
+
+    // Brand badge
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(64, 58, 430, 68, 34);
+    else ctx.rect(64, 58, 430, 68);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 34px Inter, system-ui, sans-serif";
+    ctx.fillText("🐾 PawPulse Care • Verified", 92, 104);
+
+    // Center visual frame
+    const drawTextOverlay = () => {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 54px Inter, system-ui, sans-serif";
+      const headline = pet ? `Meet ${pet.name} (${pet.species})` : "Every Heartbeat Deserves";
+      const subHeadline = pet ? `Needs Care & a Loving Home 💛` : "a Safe Way Home 🌿💛";
+      ctx.fillText(headline.slice(0, 28), 64, 720);
+      ctx.font = "700 40px Inter, system-ui, sans-serif";
+      ctx.fillStyle = "#dff7ef";
+      ctx.fillText(subHeadline, 64, 780);
+
+      // Impact pill bar
+      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(64, 830, 952, 118, 26);
+      else ctx.rect(64, 830, 952, 118);
+      ctx.fill();
+
+      ctx.fillStyle = "#0a4d40";
+      ctx.font = "800 32px Inter, system-ui, sans-serif";
+      const line1 = pet
+        ? `🍲 1 Meal: ${fmt(pet.dailyCareRM / 2)}   •   🏡 Adopt for FREE`
+        : `💛 Donate from ${minGift}   •   🏡 Adopt for FREE`;
+      ctx.fillText(line1, 96, 885);
+      ctx.fillStyle = "#5a6a64";
+      ctx.font = "700 26px Inter, system-ui, sans-serif";
+      ctx.fillText("🔒 100% Escrow-Protected Shelters  •  🚨 Street Rescue SOS", 96, 926);
+
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.font = "600 26px Inter, system-ui, sans-serif";
+      ctx.fillText("furforwardofficial-alt.github.io/PawPulse-Care", 64, 1018);
+    };
+
+    const drawPhotoInFrame = (imgEl) => {
+      ctx.save();
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(64, 162, 952, 480, 32);
+      else ctx.rect(64, 162, 952, 480);
+      ctx.clip();
+      const scale = Math.max(952 / imgEl.width, 480 / imgEl.height);
+      const dw = imgEl.width * scale;
+      const dh = imgEl.height * scale;
+      ctx.drawImage(imgEl, 64 + (952 - dw) / 2, 162 + (480 - dh) / 2, dw, dh);
+      ctx.restore();
+      drawTextOverlay();
+    };
+
+    const petPhotoSrc = pet && Array.isArray(pet.photos) && pet.photos.length
+      ? pet.photos[0]
+      : (pet && pet.photoDataUrl ? pet.photoDataUrl : "assets/beagle_puppy.png");
+
+    if (typeof Image !== "undefined") {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => drawPhotoInFrame(img);
+      img.onerror = () => {
+        ctx.fillStyle = "rgba(255,255,255,0.14)";
+        ctx.fillRect(64, 162, 952, 480);
+        ctx.font = "180px sans-serif";
+        ctx.fillText(pet ? (pet.species === "Cat" ? "🐈" : "🐶") : "🐾", 450, 455);
+        drawTextOverlay();
+      };
+      img.src = petPhotoSrc;
+    } else {
+      drawTextOverlay();
+    }
+  }
+
+  function downloadSharePoster(fileName) {
+    const canvas = document.getElementById("sharePosterCanvas");
+    if (!canvas || typeof canvas.toDataURL !== "function") return;
+    const link = document.createElement("a");
+    link.download = fileName || "pawpulse-care-ad.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
   function sharePetOrSite(pet) {
     const baseUrl = window.location.href.split("?")[0].split("#")[0];
     const url = pet ? `${baseUrl}?pet=${encodeURIComponent(pet.id)}` : baseUrl;
@@ -2008,7 +2112,23 @@
     if (tgBtn) tgBtn.href = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(adBody)}`;
     const canWebShare = (window.location.protocol === "https:" || window.location.protocol === "http:") && typeof navigator.share === "function";
     if (nativeBtn) nativeBtn.style.display = canWebShare ? "inline-flex" : "none";
+    buildSharePoster(pet, minGift);
     if (modal) modal.classList.add("open");
+  }
+
+  const shareDownloadImgBtn = document.getElementById("shareDownloadImgBtn");
+  if (shareDownloadImgBtn) {
+    shareDownloadImgBtn.addEventListener("click", () => {
+      downloadSharePoster("pawpulse-care-ad.png");
+      showToast("Saved 1080×1080 Ad Poster PNG! Ready for WhatsApp, Instagram & Facebook.");
+    });
+  }
+  const shareIgBtn = document.getElementById("shareIgBtn");
+  if (shareIgBtn) {
+    shareIgBtn.addEventListener("click", () => {
+      downloadSharePoster("pawpulse-instagram-ad.png");
+      copyShareText(activeShareText, "Ad Poster saved & Instagram caption copied! Open Instagram to post.");
+    });
   }
 
   const shareModal = document.getElementById("shareModal");
@@ -2031,6 +2151,17 @@
   if (shareNativeBtn) {
     shareNativeBtn.addEventListener("click", async () => {
       try {
+        const canvas = document.getElementById("sharePosterCanvas");
+        if (canvas && typeof canvas.toBlob === "function" && typeof File === "function") {
+          const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+          if (blob) {
+            const file = new File([blob], "pawpulse-care-ad.png", { type: "image/png" });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: activeShareTitle, text: activeShareText, url: activeShareUrl, files: [file] });
+              return;
+            }
+          }
+        }
         await navigator.share({ title: activeShareTitle, text: activeShareText, url: activeShareUrl });
       } catch (_) {}
     });
