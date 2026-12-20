@@ -24,37 +24,47 @@
         <div class="brand-dot">🐾</div>
         <span>PawPulse <small style="font-weight:700;color:#0f6e5c;">Care</small></span>
       </div>
-      <div class="badges">
-        <select id="currencySelect" aria-label="Display currency" style="width:auto;padding:5px 10px;font-size:0.78rem;font-weight:700;border-radius:999px;border:1px solid var(--border);background:var(--surface);cursor:pointer;">
-          <option value="USD" selected>🇺🇸 USD ($)</option>
-          <option value="INR">🇮🇳 INR (₹)</option>
-          <option value="MYR">🇲🇾 MYR (RM)</option>
-          <option value="EUR">🇪🇺 EUR (€)</option>
-          <option value="GBP">🇬🇧 GBP (£)</option>
-          <option value="SGD">🇸🇬 SGD (S$)</option>
-          <option value="CNY">🇨🇳 CNY (¥)</option>
-        </select>
-        <button type="button" class="pill pill-green" id="viewModeToggle" style="border:none;cursor:pointer;" title="Switch homepage stats between Donor View and Judge Tech View">View: Donor (Switch to Judge Tech)</button>
-        <span class="pill pill-gold" id="impactWallet">Impact Unlocked: $0.00 (0 days)</span>
+      <div class="topbar-right">
         <span class="pill pill-coral" id="dataModeBadge" style="display:none;">Loading…</span>
-        <div class="header-auth-pair">
-          <button type="button" class="icon-circle-wrap" id="themeToggleBtn" aria-label="Toggle Night / Light Mode" title="Toggle Night / Light Mode">
-            <span class="avatar-auth-btn" id="themeToggleIcon">🌙</span>
-            <span class="icon-caption">Theme</span>
-          </button>
-          <button type="button" class="icon-circle-wrap" id="shareSiteBtn" aria-label="Share PawPulse Care to help shelter dogs and cats get funded and adopted faster" title="Share PawPulse Care to help shelter dogs &amp; cats get funded and adopted faster">
-            <span class="avatar-auth-btn">🔗</span>
-            <span class="icon-caption">Share</span>
-          </button>
-          <button type="button" class="icon-circle-wrap" id="donorAccountBtn" aria-label="Donor/User Sign In" title="Donor/User Sign In">
-            <span class="avatar-auth-btn" id="donorAvatarCircle">👤</span>
-            <span class="icon-caption" id="donorAvatarCaption">Donor/User</span>
-          </button>
-          <button type="button" class="icon-circle-wrap" id="orgAdminBtn" aria-label="Trust Portal" title="Trust / Shelter Admin Portal">
-            <span class="avatar-auth-btn avatar-org-btn">🏥</span>
-            <span class="icon-caption">Trust Portal</span>
-          </button>
+        <button type="button" class="hamburger-circle-btn" id="navMenuBtn" aria-label="Open menu" aria-expanded="false" title="Menu: Theme, Share, Donor, Trust Portal & Currency">
+          <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+      </div>
+    </div>
+    <div class="nav-menu-panel" id="navMenuPanel" role="menu" aria-label="Quick navigation and settings">
+      <div class="header-auth-pair nav-menu-icons">
+        <button type="button" class="icon-circle-wrap" id="themeToggleBtn" aria-label="Toggle Night / Light Mode" title="Toggle Night / Light Mode">
+          <span class="avatar-auth-btn" id="themeToggleIcon">🌙</span>
+          <span class="icon-caption">Theme</span>
+        </button>
+        <button type="button" class="icon-circle-wrap" id="shareSiteBtn" aria-label="Share PawPulse Care to help shelter dogs and cats get funded and adopted faster" title="Share PawPulse Care to help shelter dogs &amp; cats get funded and adopted faster">
+          <span class="avatar-auth-btn">🔗</span>
+          <span class="icon-caption">Share</span>
+        </button>
+        <button type="button" class="icon-circle-wrap" id="donorAccountBtn" aria-label="Donor/User Sign In" title="Donor/User Sign In">
+          <span class="avatar-auth-btn" id="donorAvatarCircle">👤</span>
+          <span class="icon-caption" id="donorAvatarCaption">Donor/User</span>
+        </button>
+        <button type="button" class="icon-circle-wrap" id="orgAdminBtn" aria-label="Trust Portal" title="Trust / Shelter Admin Portal">
+          <span class="avatar-auth-btn avatar-org-btn">🏥</span>
+          <span class="icon-caption">Trust Portal</span>
+        </button>
+      </div>
+      <div class="nav-menu-controls">
+        <div class="nav-menu-row">
+          <label for="currencySelect" style="margin:0;font-size:0.78rem;font-weight:700;color:var(--muted);">Currency</label>
+          <select id="currencySelect" aria-label="Display currency" style="width:auto;padding:6px 10px;font-size:0.78rem;font-weight:700;border-radius:999px;border:1px solid var(--border);background:var(--surface);cursor:pointer;">
+            <option value="USD" selected>🇺🇸 USD ($)</option>
+            <option value="INR">🇮🇳 INR (₹)</option>
+            <option value="MYR">🇲🇾 MYR (RM)</option>
+            <option value="EUR">🇪🇺 EUR (€)</option>
+            <option value="GBP">🇬🇧 GBP (£)</option>
+            <option value="SGD">🇸🇬 SGD (S$)</option>
+            <option value="CNY">🇨🇳 CNY (¥)</option>
+          </select>
         </div>
+        <button type="button" class="pill pill-green" id="viewModeToggle" style="border:none;cursor:pointer;width:100%;text-align:center;padding:8px 12px;" title="Switch homepage stats between Donor View and Judge Tech View">View: Donor (Switch to Judge Tech)</button>
+        <span class="pill pill-gold" id="impactWallet" style="width:100%;text-align:center;padding:8px 12px;display:block;">Impact Unlocked: $0.00 (0 days)</span>
       </div>
     </div>
   </header>

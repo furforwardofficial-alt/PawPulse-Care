@@ -51,15 +51,40 @@
   rebuildScoredPets();
 
   // Bind core header & modal buttons FIRST so they ALWAYS work regardless of saved localStorage state
+  const navMenuBtn = document.getElementById("navMenuBtn");
+  const navMenuPanel = document.getElementById("navMenuPanel");
+  const closeNavMenu = () => {
+    if (navMenuPanel) navMenuPanel.classList.remove("open");
+    if (navMenuBtn) {
+      navMenuBtn.classList.remove("open");
+      navMenuBtn.setAttribute("aria-expanded", "false");
+    }
+  };
+  if (navMenuBtn && navMenuPanel) {
+    navMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !navMenuPanel.classList.contains("open");
+      navMenuPanel.classList.toggle("open", willOpen);
+      navMenuBtn.classList.toggle("open", willOpen);
+      navMenuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (navMenuPanel.classList.contains("open") && !navMenuPanel.contains(e.target) && !navMenuBtn.contains(e.target)) {
+        closeNavMenu();
+      }
+    });
+  }
   const headerOrgBtn = document.getElementById("orgAdminBtn");
   if (headerOrgBtn) {
     headerOrgBtn.addEventListener("click", () => {
+      closeNavMenu();
       try { openTrustModal(); } catch (err) { console.error(err); }
     });
   }
   const headerDonorBtn = document.getElementById("donorAccountBtn");
   if (headerDonorBtn) {
     headerDonorBtn.addEventListener("click", () => {
+      closeNavMenu();
       try {
         renderDonorModal();
         document.getElementById("donorModal").classList.add("open");
@@ -69,6 +94,7 @@
   const earlyShareBtn = document.getElementById("shareSiteBtn");
   if (earlyShareBtn) {
     earlyShareBtn.addEventListener("click", () => {
+      closeNavMenu();
       try { sharePetOrSite(null); } catch (err) { console.error(err); }
     });
   }
@@ -77,6 +103,7 @@
     impactWalletPill.style.cursor = "pointer";
     impactWalletPill.title = "View your Impact & Donation History";
     impactWalletPill.addEventListener("click", () => {
+      closeNavMenu();
       try {
         renderDonorModal();
         document.getElementById("donorModal").classList.add("open");
