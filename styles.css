@@ -344,8 +344,22 @@ body {
   white-space: nowrap;
   transition: all 0.18s ease;
 }
+.btn-sos-soft {
+  background: linear-gradient(135deg, #fde8e1, #fbd5c9);
+  color: #9c3119;
+  border: 1.5px solid #f4b6a3;
+  box-shadow: 0 4px 14px rgba(228, 93, 60, 0.14);
+}
+.btn-sos-soft:hover {
+  background: linear-gradient(135deg, #fbdad0, #f8c6b7);
+  transform: translateY(-1px);
+}
+:root[data-theme="night"] .btn-sos-soft {
+  background: #3d241f;
+  color: #f8b4a0;
+  border-color: #6b3b31;
+}
 #openSosBtn {
-  margin-left: auto;
   border-radius: 12px;
   padding: 9px 14px;
   font-size: 0.83rem;
@@ -353,7 +367,7 @@ body {
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  box-shadow: 0 6px 18px rgba(228,93,60,0.32);
+  flex-shrink: 0;
 }
 .tab-btn:hover { border-color: var(--brand); color: var(--brand-dark); }
 .tab-btn.active {
