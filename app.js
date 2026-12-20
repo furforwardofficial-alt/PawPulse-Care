@@ -123,7 +123,44 @@
         goToTab("youth");
         const el = document.getElementById("tab-youth");
         if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-        showToast("Help for FREE: rewrite a 30s bio, foster/volunteer, or share a pet!");
+        showToast("Help for FREE: share posters on Instagram/WhatsApp, foster, or rewrite a 30s bio!");
+      } catch (err) { console.error(err); }
+    });
+  }
+  const youthOpenShareKitBtn = document.getElementById("youthOpenShareKitBtn");
+  if (youthOpenShareKitBtn) {
+    youthOpenShareKitBtn.addEventListener("click", () => {
+      try { sharePetOrSite(null); } catch (err) { console.error(err); }
+    });
+  }
+  const youthCopyKitBtn = document.getElementById("youthCopyKitBtn");
+  if (youthCopyKitBtn) {
+    youthCopyKitBtn.addEventListener("click", () => {
+      const baseUrl = window.location.href.split("?")[0].split("#")[0];
+      const storyCaption = [
+        "🌿 *PawPulse Care* — Every Heartbeat Deserves a Safe Way Home! 🐾",
+        "",
+        "You don't need big money to save a shelter dog or cat:",
+        "💛 Donate verified care from $0.01 / ₹1",
+        "🏡 Apply to adopt rescued pets for FREE",
+        "🚨 Report an injured stray via Street Rescue SOS",
+        "🔒 100% Escrow-Verified Shelters",
+        "",
+        "👉 Tap to help or share:",
+        baseUrl,
+        "",
+        "#PawPulseCare #AdoptDontShop #AnimalRescue #StreetDogs #SaveAnimals"
+      ].join("\n");
+      copyShareText(storyCaption, "Copied Instagram & WhatsApp Story caption with hashtags!");
+    });
+  }
+  const youthGoFosterBtn = document.getElementById("youthGoFosterBtn");
+  if (youthGoFosterBtn) {
+    youthGoFosterBtn.addEventListener("click", () => {
+      try {
+        goToTab("shelters");
+        const form = document.getElementById("fosterForm");
+        if (form) form.scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (err) { console.error(err); }
     });
   }
