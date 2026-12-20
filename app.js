@@ -357,7 +357,8 @@
       });
     });
     grid.querySelectorAll("[data-zoom-pet]").forEach((el) => {
-      el.addEventListener("click", () => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
         const pet = scoredPets.find((x) => x.id === el.dataset.zoomPet);
         if (!pet) return;
         const box = grid.querySelector(`[data-petgal="${pet.id}"]`);

@@ -396,6 +396,7 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 5;
   width: 32px;
   height: 32px;
   border-radius: 999px;
@@ -427,6 +428,7 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
   position: absolute;
   bottom: 8px;
   right: 8px;
+  z-index: 6;
   border: none;
   background: rgba(20, 32, 28, 0.76);
   color: #fff;
