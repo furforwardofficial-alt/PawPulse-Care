@@ -1454,6 +1454,34 @@
     });
   });
 
+  function refreshCurrencyCopy() {
+    const minMap = { USD: "$0.01", INR: "₹1", MYR: "RM 0.05", EUR: "€0.01", GBP: "£0.01", SGD: "S$0.01", CNY: "¥0.10" };
+    const minText = minMap[currentCurrency] || fmt(0.05);
+    const heroMin = document.getElementById("heroMinGift");
+    const empMin = document.getElementById("empathyMinGift");
+    if (heroMin) heroMin.textContent = minText;
+    if (empMin) empMin.textContent = minText;
+    document.querySelectorAll(".impact-chip[data-rm]").forEach((chip) => {
+      const rm = Number(chip.dataset.rm || 4.4);
+      const amt = fmt(rm);
+      const icon = chip.dataset.icon || "💛";
+      const label = chip.dataset.label || "";
+      chip.textContent = `${icon} ${amt} • ${label}`;
+      if (chip.dataset.impactBeat === "waiting") {
+        chip.dataset.impactMsg = `🍲 Even ${amt} provides a warm, nourishing meal today — calming shelter anxiety and helping pets trust again.`;
+      } else if (chip.dataset.impactBeat === "help") {
+        chip.dataset.impactMsg = `🩺 ${amt} covers a basic vet check & vaccines — cutting estimated shelter waiting time by ~5–7 days.`;
+      } else {
+        chip.dataset.impactMsg = `🏡 ${amt} unlocks full safe care until adoption — giving a forgotten pet their peaceful walk home.`;
+      }
+      if (chip.classList.contains("active")) {
+        const cap = document.getElementById("storyCaption");
+        if (cap) cap.textContent = chip.dataset.impactMsg;
+      }
+    });
+  }
+  refreshCurrencyCopy();
+
   document.querySelectorAll(".impact-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       document.querySelectorAll(".impact-chip").forEach((c) => c.classList.remove("active"));
@@ -2021,6 +2049,7 @@
       currentCurrency = currencySelect.value;
       try { localStorage.setItem(CURRENCY_KEY, currentCurrency); } catch (_) {}
       refreshImpactWallet();
+      refreshCurrencyCopy();
       try { renderPets(); } catch (e) { console.error("renderPets:", e); }
       runTwinMatch();
       renderSim();
