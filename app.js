@@ -2031,17 +2031,53 @@
       : (pet && pet.photoDataUrl ? pet.photoDataUrl : "assets/beagle_puppy.png");
 
     if (typeof Image !== "undefined") {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => drawPhotoInFrame(img);
-      img.onerror = () => {
-        ctx.fillStyle = "rgba(255,255,255,0.14)";
-        ctx.fillRect(64, 162, 952, 480);
-        ctx.font = "180px sans-serif";
-        ctx.fillText(pet ? (pet.species === "Cat" ? "🐈" : "🐶") : "🐾", 450, 455);
-        drawTextOverlay();
-      };
-      img.src = petPhotoSrc;
+      if (!pet) {
+        // Multi-pet collage for whole-site advertising poster
+        const uploadedPet = scoredPets.find((x) => (Array.isArray(x.photos) && x.photos.length) || x.photoDataUrl);
+        const secondSrc = uploadedPet
+          ? (Array.isArray(uploadedPet.photos) && uploadedPet.photos.length ? uploadedPet.photos[0] : uploadedPet.photoDataUrl)
+          : "assets/beagle_puppy_woof.png";
+        const img1 = new Image();
+        const img2 = new Image();
+        img1.crossOrigin = "anonymous";
+        img2.crossOrigin = "anonymous";
+        let loaded = 0;
+        const renderDual = () => {
+          loaded++;
+          if (loaded < 2) return;
+          const drawTile = (im, x, y, w, h) => {
+            ctx.save();
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(x, y, w, h, 28);
+            else ctx.rect(x, y, w, h);
+            ctx.clip();
+            const sc = Math.max(w / im.width, h / im.height);
+            ctx.drawImage(im, x + (w - im.width * sc) / 2, y + (h - im.height * sc) / 2, im.width * sc, im.height * sc);
+            ctx.restore();
+          };
+          drawTile(img1, 64, 162, 464, 480);
+          drawTile(img2, 552, 162, 464, 480);
+          drawTextOverlay();
+        };
+        img1.onload = renderDual;
+        img2.onload = renderDual;
+        img1.onerror = () => { drawTextOverlay(); };
+        img2.onerror = () => { drawPhotoInFrame(img1); };
+        img1.src = "assets/beagle_puppy.png";
+        img2.src = secondSrc;
+      } else {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => drawPhotoInFrame(img);
+        img.onerror = () => {
+          ctx.fillStyle = "rgba(255,255,255,0.14)";
+          ctx.fillRect(64, 162, 952, 480);
+          ctx.font = "180px sans-serif";
+          ctx.fillText(pet.species === "Cat" ? "Cat" : "Dog", 390, 455);
+          drawTextOverlay();
+        };
+        img.src = petPhotoSrc;
+      }
     } else {
       drawTextOverlay();
     }
@@ -2066,24 +2102,24 @@
 
     const adBody = pet
       ? [
-          `🐾 *Meet ${pet.name}* (${pet.species} • ${pet.ageMonths}m) — Waiting at *${sh ? sh.name : "Verified Shelter"}* 💛`,
-          `“${pet.description}”`,
+          `★ *Meet ${pet.name}* (${pet.species} • ${pet.ageMonths}m) — Waiting at *${sh ? sh.name : "Verified Shelter"}* ♥`,
+          `"${pet.description}"`,
           ``,
-          `🍲 1 Warm Meal: *${fmt(pet.dailyCareRM / 2)}* | 🩺 ${pu.title}: *${fmt(pu.costRM)}*`,
-          `🏡 Adopt *${pet.name}* for FREE • 🔒 100% Escrow-Protected`,
+          `• 1 Warm Meal: *${fmt(pet.dailyCareRM / 2)}* | ${pu.title}: *${fmt(pu.costRM)}*`,
+          `✓ Adopt *${pet.name}* for FREE • 100% Escrow-Protected`,
           ``,
-          `👉 Help or Adopt ${pet.name} now:`,
+          `→ Help or Adopt ${pet.name} now:`,
           url
         ].join("\n")
       : [
-          `🌿 *PawPulse Care* — Every Heartbeat Deserves a Safe Way Home! 🐾`,
+          `★ *PawPulse Care* — Every Heartbeat Deserves a Safe Way Home! ♥`,
           ``,
-          `💛 Donate verified care starting from *${minGift}*`,
-          `🏡 Apply to adopt rescued dogs & cats for *FREE*`,
-          `🚨 Send an instant *Street Rescue SOS* to nearby shelters`,
-          `🔒 100% Escrow-Protected — every gift directly heals forgotten pets!`,
+          `• Donate verified care starting from *${minGift}*`,
+          `• Apply to adopt rescued dogs & cats for *FREE*`,
+          `• Send an instant *Street Rescue SOS* to nearby shelters`,
+          `✓ 100% Escrow-Protected — every gift heals forgotten pets!`,
           ``,
-          `👉 Visit & help a pet today:`,
+          `→ Visit & help a pet today:`,
           url
         ].join("\n");
 
@@ -2102,7 +2138,7 @@
     const titleEl = document.getElementById("shareModalTitle");
     if (titleEl) titleEl.textContent = pet ? `📣 Share ${pet.name} & Split Care` : "📣 Share & Create Social Post";
     if (preview) preview.value = adBody;
-    if (waBtn) waBtn.href = `https://wa.me/?text=${encodeURIComponent(adBody)}`;
+    if (waBtn) waBtn.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(adBody)}`;
     const shortSocialText = pet
       ? `🐾 Meet ${pet.name} (${pet.species}) waiting at ${sh ? sh.name : "a verified shelter"}! Even ${fmt(pet.dailyCareRM / 2)} buys a warm meal, or adopt for FREE via 100% escrow-verified care 💛`
       : `🌿 PawPulse Care — Donate verified pet care from ${minGift}, adopt for FREE, or send a Street Rescue SOS! 100% escrow-protected 🐾`;
