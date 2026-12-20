@@ -2554,97 +2554,117 @@
     const ctx = canvas.getContext("2d");
     const W = 1080, H = 1080;
 
-    // Warm sunlit-cream & calm forest-emerald editorial poster background
+    // Warm sunlit cream-ivory studio poster background
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, "#0b5244");
-    bgGrad.addColorStop(0.58, "#0f6e5c");
-    bgGrad.addColorStop(1, "#093e33");
+    bgGrad.addColorStop(0, "#fdfaf3");
+    bgGrad.addColorStop(1, "#f2ebe0");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle soft atmospheric circles
-    ctx.fillStyle = "rgba(255, 248, 232, 0.07)";
-    ctx.beginPath(); ctx.arc(920, 140, 280, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(140, 940, 240, 0, Math.PI * 2); ctx.fill();
+    // Subtle soft nature accent shapes
+    ctx.fillStyle = "rgba(15, 110, 92, 0.06)";
+    ctx.beginPath(); ctx.arc(980, 120, 260, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(100, 980, 220, 0, Math.PI * 2); ctx.fill();
 
-    // Top brand header pill + Verified Shield
-    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    // Top brand header pill + Verified badge
+    ctx.fillStyle = "#0f6e5c";
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(64, 52, 470, 66, 33);
-    else ctx.rect(64, 52, 470, 66);
+    if (ctx.roundRect) ctx.roundRect(56, 44, 380, 64, 32);
+    else ctx.rect(56, 44, 380, 64);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
     ctx.font = "800 32px Inter, system-ui, sans-serif";
-    ctx.fillText("PawPulse Care  •  100% Verified", 96, 95);
+    ctx.fillText("PawPulse Care", 96, 87);
 
-    ctx.fillStyle = "#f9df9d";
-    ctx.font = "700 28px Inter, system-ui, sans-serif";
-    ctx.fillText("Escrow Protected", 760, 95);
+    ctx.fillStyle = "#fbf1d6";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(664, 44, 360, 64, 32);
+    else ctx.rect(664, 44, 360, 64);
+    ctx.fill();
+    ctx.fillStyle = "#8c5d06";
+    ctx.font = "800 25px Inter, system-ui, sans-serif";
+    ctx.fillText("100% ESCROW VERIFIED", 698, 85);
 
-    // White elevated card frame behind photos + copy for crisp contrast
     const drawTextOverlay = () => {
-      // Bottom editorial info card
-      ctx.fillStyle = "#fffdf8";
+      // 3-pillar clean white impact tiles
+      const pillars = pet
+        ? [
+            { top: fmt(pet.dailyCareRM / 2), sub: "1 Warm Meal" },
+            { top: "FREE", sub: "Apply to Adopt" },
+            { top: "100%", sub: "Escrow Safe" }
+          ]
+        : [
+            { top: minGift + "+", sub: "Care From" },
+            { top: "FREE", sub: "Adopt Rescues" },
+            { top: "SOS", sub: "Street Rescue" }
+          ];
+      pillars.forEach((pl, idx) => {
+        const px = 56 + idx * 328;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(px, 686, 312, 134, 24);
+        else ctx.rect(px, 686, 312, 134);
+        ctx.fill();
+        ctx.strokeStyle = "#dfd7ca";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f6e5c";
+        ctx.font = "800 42px Inter, system-ui, sans-serif";
+        ctx.fillText(pl.top, px + 28, 752);
+        ctx.fillStyle = "#5a6a64";
+        ctx.font = "700 24px Inter, system-ui, sans-serif";
+        ctx.fillText(pl.sub, px + 28, 796);
+      });
+
+      // Bold emerald CTA banner at bottom
+      const ctaGrad = ctx.createLinearGradient(56, 850, 1024, 1024);
+      ctaGrad.addColorStop(0, "#0b5244");
+      ctaGrad.addColorStop(1, "#137a66");
+      ctx.fillStyle = ctaGrad;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(64, 678, 952, 294, 30);
-      else ctx.rect(64, 678, 952, 294);
+      if (ctx.roundRect) ctx.roundRect(56, 848, 968, 176, 30);
+      else ctx.rect(56, 848, 968, 176);
       ctx.fill();
 
-      ctx.fillStyle = "#0a4d40";
-      ctx.font = "800 50px Inter, system-ui, sans-serif";
-      const headline = pet ? `Meet ${pet.name} (${pet.species})` : "Every Heartbeat Deserves";
-      ctx.fillText(headline.slice(0, 27), 100, 748);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 42px Inter, system-ui, sans-serif";
+      const headline = pet ? `Help ${pet.name} Reach a Loving Home` : "Every Heartbeat Deserves a Safe Way Home";
+      ctx.fillText(headline.slice(0, 40), 92, 922);
 
-      ctx.fillStyle = "#e45d3c";
-      ctx.font = "700 34px Inter, system-ui, sans-serif";
-      const subHeadline = pet
-        ? `Waiting for a loving home & safe daily care`
-        : "a Safe, Loving Way Home";
-      ctx.fillText(subHeadline, 100, 798);
+      ctx.fillStyle = "#f9df9d";
+      ctx.font = "700 27px Inter, system-ui, sans-serif";
+      ctx.fillText("Tap the Shared Link to Donate, Adopt Free, or Send Rescue SOS", 92, 980);
+    };
 
-      // Divider line
-      ctx.strokeStyle = "#e6dfd2";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(100, 828);
-      ctx.lineTo(980, 828);
-      ctx.stroke();
-
-      // Clear CTA & impact details
-      ctx.fillStyle = "#1b2a26";
-      ctx.font = "800 32px Inter, system-ui, sans-serif";
-      const line1 = pet
-        ? `1 Warm Meal: ${fmt(pet.dailyCareRM / 2)}   •   Adopt for FREE`
-        : `Donate from ${minGift}   •   Adopt for FREE`;
-      ctx.fillText(line1, 100, 882);
-
-      ctx.fillStyle = "#5a6a64";
-      ctx.font = "700 26px Inter, system-ui, sans-serif";
-      ctx.fillText("Verified Animal Shelters  •  Instant Street Rescue SOS", 100, 932);
-
-      // Clean brand footer (no GitHub URL)
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      ctx.font = "700 26px Inter, system-ui, sans-serif";
-      ctx.fillText("PawPulse Care  •  Scan or Tap Link to Help Today", 64, 1026);
+    const drawPhotoScrim = () => {
+      const scrim = ctx.createLinearGradient(0, 470, 0, 652);
+      scrim.addColorStop(0, "rgba(15, 42, 35, 0)");
+      scrim.addColorStop(1, "rgba(15, 42, 35, 0.78)");
+      ctx.fillStyle = scrim;
+      ctx.fillRect(56, 470, 968, 182);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 38px Inter, system-ui, sans-serif";
+      ctx.fillText(pet ? `Meet ${pet.name} (${pet.species} • ${pet.ageMonths}m)` : "Verified Shelter Dogs & Cats Waiting for Love", 88, 618);
     };
 
     const drawPhotoInFrame = (imgEl) => {
-      // Soft white photo border
-      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.fillStyle = "#e6f2ed";
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(56, 144, 968, 504, 34);
-      else ctx.rect(56, 144, 968, 504);
+      if (ctx.roundRect) ctx.roundRect(56, 134, 968, 518, 32);
+      else ctx.rect(56, 134, 968, 518);
       ctx.fill();
 
       ctx.save();
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(64, 152, 952, 488, 28);
-      else ctx.rect(64, 152, 952, 488);
+      if (ctx.roundRect) ctx.roundRect(56, 134, 968, 518, 32);
+      else ctx.rect(56, 134, 968, 518);
       ctx.clip();
-      const scale = Math.max(952 / imgEl.width, 488 / imgEl.height);
+      const scale = Math.max(968 / imgEl.width, 518 / imgEl.height);
       const dw = imgEl.width * scale;
       const dh = imgEl.height * scale;
-      ctx.drawImage(imgEl, 64 + (952 - dw) / 2, 152 + (488 - dh) / 2, dw, dh);
+      ctx.drawImage(imgEl, 56 + (968 - dw) / 2, 134 + (518 - dh) / 2, dw, dh);
+      drawPhotoScrim();
       ctx.restore();
       drawTextOverlay();
     };
@@ -2669,6 +2689,11 @@
           loaded++;
           if (loaded < 2) return;
           const drawTile = (im, x, y, w, h) => {
+            ctx.fillStyle = "#e6f2ed";
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(x, y, w, h, 28);
+            else ctx.rect(x, y, w, h);
+            ctx.fill();
             ctx.save();
             ctx.beginPath();
             if (ctx.roundRect) ctx.roundRect(x, y, w, h, 28);
@@ -2678,8 +2703,9 @@
             ctx.drawImage(im, x + (w - im.width * sc) / 2, y + (h - im.height * sc) / 2, im.width * sc, im.height * sc);
             ctx.restore();
           };
-          drawTile(img1, 64, 162, 464, 480);
-          drawTile(img2, 552, 162, 464, 480);
+          drawTile(img1, 56, 134, 472, 518);
+          drawTile(img2, 552, 134, 472, 518);
+          drawPhotoScrim();
           drawTextOverlay();
         };
         img1.onload = renderDual;
