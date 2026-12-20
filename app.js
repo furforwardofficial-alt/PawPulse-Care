@@ -1923,44 +1923,100 @@
   renderSosInbox();
 
   // Share a specific pet (to split care cost with friends!) or share the whole website
-  async function sharePetOrSite(pet) {
-    const baseUrl = window.location.href.split("?")[0].split("#")[0];
-    const url = pet ? `${baseUrl}?pet=${encodeURIComponent(pet.id)}` : baseUrl;
-    const pu = pet ? (pet.bestPaidUnlock || pet.bestUnlock) : null;
-    const text = pet
-      ? `Help me pitch in for ${pet.name} (${pet.species})! Even $0.50 helps — ${pu.title} (${fmt(pu.costRM)}) or 1 meal (${fmt(pet.dailyCareRM / 2)}) via safe escrow:`
-      : `Help animal shelters fund food, vaccines & faster adoptions — donate from 1¢, send Rescue SOS, or help for FREE in 30s on PawPulse Care:`;
-    const title = pet ? `Help ${pet.name} on PawPulse Care` : "PawPulse Care — Every Heartbeat Deserves a Safe Way Home";
-    const fullMsg = `${text} ${url}`;
+  let activeShareUrl = "";
+  let activeShareTitle = "";
+  let activeShareText = "";
 
-    // Only invoke native Web Share API on http(s) — calling it on file:// causes browser errors!
-    const canWebShare = (window.location.protocol === "https:" || window.location.protocol === "http:") && typeof navigator.share === "function";
-    if (canWebShare) {
-      try {
-        await navigator.share({ title, text, url });
-        showToast(pet ? `Shared ${pet.name}'s direct link!` : "Shared PawPulse Care!");
-        return;
-      } catch (err) {
-        if (err && err.name === "AbortError") return; // user cancelled share sheet
-      }
-    }
+  async function copyShareText(msg, label) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       try {
-        await navigator.clipboard.writeText(fullMsg);
-        showToast(pet ? `Copied ${pet.name}'s fundraising & adoption link! Paste in WhatsApp or chat.` : "Copied PawPulse Care link to help shelter pets get funded & adopted!");
+        await navigator.clipboard.writeText(msg);
+        showToast(label || "Copied share message & link!");
         return;
       } catch (_) {}
     }
-    // Safe fallback that never throws on file://
     const ta = document.createElement("textarea");
-    ta.value = fullMsg;
+    ta.value = msg;
     ta.style.position = "fixed";
     ta.style.opacity = "0";
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand("copy"); showToast(pet ? `Copied ${pet.name}'s link!` : "Copied PawPulse Care link!"); }
-    catch (_) { showToast(`Link ready: ${url}`); }
+    try { document.execCommand("copy"); showToast(label || "Copied share message & link!"); }
+    catch (_) { showToast("Ready to share!"); }
     ta.remove();
+  }
+
+  function sharePetOrSite(pet) {
+    const baseUrl = window.location.href.split("?")[0].split("#")[0];
+    const url = pet ? `${baseUrl}?pet=${encodeURIComponent(pet.id)}` : baseUrl;
+    const pu = pet ? (pet.bestPaidUnlock || pet.bestUnlock) : null;
+    const sh = pet ? getShelter(pet.shelterId) : null;
+    const minMap = { USD: "$0.01", INR: "₹1", MYR: "RM 0.05", EUR: "€0.01", GBP: "£0.01", SGD: "S$0.01", CNY: "¥0.10" };
+    const minGift = minMap[currentCurrency] || fmt(0.05);
+
+    const adBody = pet
+      ? [
+          `🐾 *Meet ${pet.name}* (${pet.species} • ${pet.ageMonths}m) — Waiting at *${sh ? sh.name : "Verified Shelter"}* 💛`,
+          `“${pet.description}”`,
+          ``,
+          `🍲 1 Warm Meal: *${fmt(pet.dailyCareRM / 2)}* | 🩺 ${pu.title}: *${fmt(pu.costRM)}*`,
+          `🏡 Adopt *${pet.name}* for FREE • 🔒 100% Escrow-Protected`,
+          ``,
+          `👉 Help or Adopt ${pet.name} now:`,
+          url
+        ].join("\n")
+      : [
+          `🌿 *PawPulse Care* — Every Heartbeat Deserves a Safe Way Home! 🐾`,
+          ``,
+          `💛 Donate verified care starting from *${minGift}*`,
+          `🏡 Apply to adopt rescued dogs & cats for *FREE*`,
+          `🚨 Send an instant *Street Rescue SOS* to nearby shelters`,
+          `🔒 100% Escrow-Protected — every gift directly heals forgotten pets!`,
+          ``,
+          `👉 Visit & help a pet today:`,
+          url
+        ].join("\n");
+
+    activeShareUrl = url;
+    activeShareTitle = pet ? `Help ${pet.name} on PawPulse Care` : "PawPulse Care — Every Heartbeat Deserves a Safe Way Home";
+    activeShareText = adBody;
+
+    const modal = document.getElementById("shareModal");
+    const preview = document.getElementById("sharePreviewText");
+    const waBtn = document.getElementById("shareWhatsappBtn");
+    const nativeBtn = document.getElementById("shareNativeBtn");
+    const titleEl = document.getElementById("shareModalTitle");
+    if (titleEl) titleEl.textContent = pet ? `📣 Share ${pet.name} & Split Care` : "📣 Share PawPulse Care";
+    if (preview) preview.value = adBody;
+    if (waBtn) waBtn.href = `https://wa.me/?text=${encodeURIComponent(adBody)}`;
+    const canWebShare = (window.location.protocol === "https:" || window.location.protocol === "http:") && typeof navigator.share === "function";
+    if (nativeBtn) nativeBtn.style.display = canWebShare ? "inline-flex" : "none";
+    if (modal) modal.classList.add("open");
+  }
+
+  const shareModal = document.getElementById("shareModal");
+  const shareModalClose = document.getElementById("shareModalClose");
+  if (shareModalClose && shareModal) {
+    shareModalClose.addEventListener("click", () => shareModal.classList.remove("open"));
+  }
+  if (shareModal) {
+    shareModal.addEventListener("click", (e) => {
+      if (e.target === shareModal) shareModal.classList.remove("open");
+    });
+  }
+  const shareCopyBtn = document.getElementById("shareCopyBtn");
+  if (shareCopyBtn) {
+    shareCopyBtn.addEventListener("click", () => {
+      copyShareText(activeShareText, "Copied WhatsApp-ready ad & link!");
+    });
+  }
+  const shareNativeBtn = document.getElementById("shareNativeBtn");
+  if (shareNativeBtn) {
+    shareNativeBtn.addEventListener("click", async () => {
+      try {
+        await navigator.share({ title: activeShareTitle, text: activeShareText, url: activeShareUrl });
+      } catch (_) {}
+    });
   }
 
   const shareSiteBtn = document.getElementById("shareSiteBtn");

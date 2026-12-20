@@ -4,6 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>PawPulse Care — Every Heartbeat Deserves a Safe Way Home</title>
+  <meta name="description" content="Donate verified care from $0.01 / ₹1, apply to adopt rescued dogs and cats for free, or send an instant Street Rescue SOS — 100% escrow-protected." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PawPulse Care — Every Heartbeat Deserves a Safe Way Home 🐾" />
+  <meta property="og:description" content="Donate verified care from $0.01 / ₹1, apply to adopt for FREE, or send an instant Street Rescue SOS. 100% escrow-protected for shelter pets." />
+  <meta property="og:image" content="https://furforwardofficial-alt.github.io/PawPulse-Care/assets/beagle_puppy.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -980,6 +986,22 @@
       </button>
     </div>
   </aside>
+
+  <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card" style="max-width:480px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="shareModalTitle" style="margin:0;">📣 Share &amp; Inspire Kindness</h3>
+        <button type="button" id="shareModalClose" style="background:none;border:none;font-size:1.35rem;cursor:pointer;color:var(--muted);" aria-label="Close share dialog">×</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;" id="shareModalSub">Ready-to-send message with live link &amp; donation details — perfect for WhatsApp or text!</p>
+      <textarea id="sharePreviewText" rows="8" readonly style="width:100%;font-size:0.8rem;line-height:1.45;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);resize:none;"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+        <a id="shareWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-brand" style="flex:1;min-width:160px;text-decoration:none;text-align:center;">💬 Send on WhatsApp</a>
+        <button type="button" id="shareCopyBtn" class="btn btn-soft" style="flex:1;min-width:140px;">📋 Copy Ad &amp; Link</button>
+        <button type="button" id="shareNativeBtn" class="btn btn-soft" style="display:none;">📱 More Apps</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
