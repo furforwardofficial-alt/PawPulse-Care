@@ -243,7 +243,7 @@ body {
 }
 .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: start; }
 .card {
   background: var(--surface);
   border: 1px solid rgba(223, 215, 202, 0.9);

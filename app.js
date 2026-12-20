@@ -50,6 +50,23 @@
   let scoredPets = [];
   rebuildScoredPets();
 
+  // Bind core header & modal buttons FIRST so they ALWAYS work regardless of saved localStorage state
+  const headerOrgBtn = document.getElementById("orgAdminBtn");
+  if (headerOrgBtn) {
+    headerOrgBtn.addEventListener("click", () => {
+      try { openTrustModal(); } catch (err) { console.error(err); }
+    });
+  }
+  const headerDonorBtn = document.getElementById("donorAccountBtn");
+  if (headerDonorBtn) {
+    headerDonorBtn.addEventListener("click", () => {
+      try {
+        renderDonorModal();
+        document.getElementById("donorModal").classList.add("open");
+      } catch (err) { console.error(err); }
+    });
+  }
+
   // Hide "Preview Mode" pill from Donor View so real visitors only see a clean app
   const headerBadge = document.getElementById("dataModeBadge");
   if (headerBadge && bundle.isDemoPreview) headerBadge.style.display = "none";
@@ -408,10 +425,10 @@
       document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
       chip.classList.add("active");
       currentFilter = chip.dataset.filter;
-      renderPets();
+      try { renderPets(); } catch (e) { console.error("renderPets:", e); }
     });
   });
-  renderPets();
+  try { renderPets(); } catch (e) { console.error("renderPets:", e); }
 
   // TAB 2: Shelter Twin Studio
   let currentTwin = null;
@@ -643,11 +660,11 @@
         rebuildScoredPets();
         fundedSet.clear();
         updateHeader();
-        renderPets();
+        try { renderPets(); } catch (e) { console.error("renderPets:", e); }
         runTwinMatch();
         refreshYouthList();
         renderSim();
-        renderTrustTab();
+        try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
         showToast("Loaded live Kaggle trained model bundle!");
       } catch (err) {
         showToast("Upload failed: " + err.message);
@@ -746,8 +763,8 @@
     const eqDays = Math.min(ckPet.expectedDays, +(ckAmount / ckPet.dailyCareRM).toFixed(1));
     addImpact(ckAmount, eqDays, `Demo ${ckGateway.toUpperCase()} escrow recorded: ${fmt(ckAmount)} for ${ckPet.name}!`);
     document.getElementById("checkoutModal").classList.remove("open");
-    renderPets();
-    renderTrustTab();
+    try { renderPets(); } catch (e) { console.error("renderPets:", e); }
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
   });
 
   // ---- ADOPTION REQUEST MODAL (FREE INQUIRY -> ADMIN INBOX) ----
@@ -824,7 +841,7 @@
         }
         saveAdoptedIds();
         saveAdoptions();
-        renderPets();
+        try { renderPets(); } catch (e) { console.error("renderPets:", e); }
         refreshYouthList();
         refreshDonorHeroStats();
         renderAdoptionInbox();
@@ -855,8 +872,8 @@
     showToast(tr.frozen
       ? `AUTO-FREEZE triggered for ${sh.name}! All escrow payouts locked.`
       : `Report #${sh.reports}/3 logged for ${sh.name}. At 3 reports, payouts freeze automatically.`);
-    renderPets();
-    renderTrustTab();
+    try { renderPets(); } catch (e) { console.error("renderPets:", e); }
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
   });
 
   // ---- TAB 5: SHELTER ADMIN PORTAL (AUTH + PROFILE + PAYMENTS + PET MANAGER) ----
@@ -930,7 +947,7 @@
         customPets = customPets.filter((x) => x.id !== btn.dataset.delpet);
         saveCustomPets();
         rebuildScoredPets();
-        renderPets();
+        try { renderPets(); } catch (e) { console.error("renderPets:", e); }
         refreshYouthList();
         renderSim();
         renderCustomPetsList(activeShelterId);
@@ -1055,7 +1072,7 @@
     });
     if (!res.ok) { showAuthMsg(res.error, false); return; }
     showToast(`Signed in as ${res.email}`);
-    renderTrustTab();
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
   });
   document.getElementById("regSubmitBtn").addEventListener("click", async () => {
     const shelterName = document.getElementById("regShelterName").value.trim();
@@ -1071,7 +1088,7 @@
     saveShelters();
     shSelect.value = shelterId;
     showToast(`Registered ${shelterName} at Level 0 (100% escrow).`);
-    renderTrustTab();
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
   });
   document.getElementById("sendResetCodeBtn").addEventListener("click", async () => {
     const res = await FurForwardAuth.startPasswordReset(document.getElementById("forgotEmail").value);
@@ -1091,7 +1108,7 @@
   });
   document.getElementById("adminLogoutBtn").addEventListener("click", () => {
     FurForwardAuth.logout();
-    renderTrustTab();
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
     showToast("Signed out of Admin Portal.");
   });
 
@@ -1239,7 +1256,7 @@
     customPets.unshift(pet);
     saveCustomPets();
     rebuildScoredPets();
-    renderPets();
+    try { renderPets(); } catch (e) { console.error("renderPets:", e); }
     refreshYouthList();
     renderSim();
     renderPublicShelters();
@@ -1261,7 +1278,7 @@
     const id = shelters[slug] ? `${slug}-${Date.now().toString().slice(-3)}` : slug;
     shelters[id] = { id, name: name.trim(), animalFocus: "All Animals", location: "", bio: "", logoDataUrl: "", trustRegNo: "", stripeId: "", stripePk: "", paypalEmail: "", paypalId: "", docsVerified: false, receipts: 0, reports: 0, raisedRM: 0 };
     saveShelters();
-    renderTrustTab();
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
     shSelect.value = id;
     loadShelterForm();
     showToast(`Registered ${name.trim()} at Level 0 (100% escrow until verified).`);
@@ -1305,8 +1322,8 @@
     sh.docsVerified = document.getElementById("docsVerifiedChk").checked;
     sh.receipts = Math.max(0, Number(document.getElementById("receiptsInput").value) || 0);
     saveShelters();
-    renderPets();
-    renderTrustTab();
+    try { renderPets(); } catch (e) { console.error("renderPets:", e); }
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
     showToast(`Saved profile & payment IDs for ${sh.name}!`);
   });
   document.getElementById("disconnectStripeBtn").addEventListener("click", () => {
@@ -1318,8 +1335,8 @@
     sh.stripeId = "";
     sh.stripePk = "";
     saveShelters();
-    renderPets();
-    renderTrustTab();
+    try { renderPets(); } catch (e) { console.error("renderPets:", e); }
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
     showToast(`Disconnected Stripe for ${sh.name}. Trust level recalculated.`);
   });
   document.getElementById("disconnectPaypalBtn").addEventListener("click", () => {
@@ -1331,19 +1348,19 @@
     sh.paypalEmail = "";
     sh.paypalId = "";
     saveShelters();
-    renderPets();
-    renderTrustTab();
+    try { renderPets(); } catch (e) { console.error("renderPets:", e); }
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
     showToast(`Disconnected PayPal for ${sh.name}. Trust level recalculated.`);
   });
   document.getElementById("clearReportsBtn").addEventListener("click", () => {
     const sh = getShelter(shSelect.value);
     sh.reports = 0;
     saveShelters();
-    renderPets();
-    renderTrustTab();
+    try { renderPets(); } catch (e) { console.error("renderPets:", e); }
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
     showToast(`Cleared demo scam reports for ${sh.name}.`);
   });
-  renderTrustTab();
+  try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
 
   // Dynamic donor stats + Donor vs Judge Tech Mode toggle
   function refreshDonorHeroStats() {
@@ -1362,7 +1379,7 @@
   // Helper to switch tabs cleanly (or pop up Trust Portal modal instantly!)
   function openTrustModal() {
     const tm = document.getElementById("trustModal");
-    renderTrustTab();
+    try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
     if (tm) tm.classList.add("open");
   }
   function closeTrustModal() {
@@ -1399,7 +1416,7 @@
         goToTab("hub");
         document.querySelectorAll(".chip[data-filter]").forEach((c) => c.classList.toggle("active", c.dataset.filter === "vulnerable"));
         currentFilter = "vulnerable";
-        renderPets();
+        try { renderPets(); } catch (e) { console.error("renderPets:", e); }
         document.getElementById("petGrid").scrollIntoView({ behavior: "smooth", block: "start" });
       } else if (btn.dataset.beat === "help") {
         if (cap) cap.textContent = "Help with even 1 meal by card/PayPal — OR rewrite a pet bio for FREE in 30 seconds to unlock sponsor support!";
@@ -1969,10 +1986,10 @@
       currentCurrency = currencySelect.value;
       try { localStorage.setItem(CURRENCY_KEY, currentCurrency); } catch (_) {}
       refreshImpactWallet();
-      renderPets();
+      try { renderPets(); } catch (e) { console.error("renderPets:", e); }
       runTwinMatch();
       renderSim();
-      renderTrustTab();
+      try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
       if (document.getElementById("checkoutModal").classList.contains("open") && ckPet) {
         openCheckout(ckPet);
       }
