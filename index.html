@@ -672,8 +672,9 @@
               <label for="newPetDesc">Description</label>
               <textarea id="newPetDesc" style="min-height:66px;" placeholder="Share personality, health notes, and how to adopt…"></textarea>
 
-              <label for="newPetPhoto">Pet Photo (optional — checked by AI Photo Coach &amp; Duplicate Guard)</label>
-              <input type="file" id="newPetPhoto" accept="image/*" style="font-size:0.8rem;" />
+              <label for="newPetPhoto">Pet Photos (upload 1 or multiple — checked by AI Photo Coach &amp; Duplicate Guard)</label>
+              <input type="file" id="newPetPhoto" accept="image/*" multiple style="font-size:0.8rem;" />
+              <div id="adminPhotoStrip" class="admin-thumb-strip"></div>
               <div id="photoCoachBox" style="font-size:0.78rem;margin-top:6px;display:none;" class="result-banner"></div>
 
               <button type="button" class="btn btn-primary" id="addPetBtn" style="width:100%;margin-top:12px;">Score with AI &amp; Publish Pet Live</button>
@@ -880,6 +881,27 @@
       <p style="font-size:0.72rem;color:#8c2810;margin-top:8px;">
         Demo mode saves alerts locally in Trust Portal. For real life-threatening emergencies, always contact your nearest emergency vet or SPCA hotline directly.
       </p>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN PET PHOTO ZOOM GALLERY MODAL -->
+  <div class="modal-backdrop" id="photoGalleryModal" role="dialog" aria-label="Pet Photo Gallery">
+    <div class="modal" style="max-width:720px;max-height:92vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <h3 id="lbTitle">Pet Photos</h3>
+          <div id="lbSubtitle" style="font-size:0.78rem;color:var(--muted);"></div>
+        </div>
+        <button type="button" id="lbClose" aria-label="Close gallery" style="background:none;border:none;font-size:1.5rem;cursor:pointer;line-height:1;">×</button>
+      </div>
+      <div class="lb-stage">
+        <img id="lbMainImg" src="" alt="Pet photo enlarged" />
+        <button type="button" class="gal-nav prev" id="lbPrev" aria-label="Previous photo">&lt;</button>
+        <button type="button" class="gal-nav next" id="lbNext" aria-label="Next photo">&gt;</button>
+        <span class="gal-badge" id="lbCounter">1 / 1</span>
+      </div>
+      <div class="lb-thumbs" id="lbThumbs"></div>
+      <div id="lbActions" style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;"></div>
     </div>
   </div>
 

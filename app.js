@@ -271,8 +271,19 @@
       const tr = FurForwardEngine.computeTrustTier(sh);
       const tierClass = tr.frozen ? "tier-0" : `tier-${tr.level}`;
       const tierShort = tr.frozen ? "FROZEN" : (tr.level === 3 ? "Trust 3/3 ★" : tr.level === 2 ? "Trust 2/3 ✓" : tr.level === 1 ? "Trust 1/3" : "Trust 0/3");
-      const avatarHtml = p.photoDataUrl
-        ? `<img src="${p.photoDataUrl}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;" />`
+      const petPhotos = Array.isArray(p.photos) && p.photos.length ? p.photos : (p.photoDataUrl ? [p.photoDataUrl] : []);
+      const galleryHtml = petPhotos.length ? `
+        <div class="pet-gallery-box" data-petgal="${p.id}" data-idx="0">
+          <img src="${petPhotos[0]}" alt="${p.name}" class="pet-gallery-img" data-zoom-pet="${p.id}" />
+          ${petPhotos.length > 1 ? `
+            <button type="button" class="gal-nav prev" data-gal-dir="-1" data-gal-pet="${p.id}" aria-label="Previous photo">&lt;</button>
+            <button type="button" class="gal-nav next" data-gal-dir="1" data-gal-pet="${p.id}" aria-label="Next photo">&gt;</button>
+            <span class="gal-badge" data-gal-badge="${p.id}">1 / ${petPhotos.length}</span>
+          ` : ""}
+          <button type="button" class="gal-zoom-btn" data-zoom-pet="${p.id}" title="View full-size photo">🔍 Maximize</button>
+        </div>` : "";
+      const avatarHtml = petPhotos.length
+        ? `<img src="${petPhotos[0]}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;cursor:zoom-in;" data-zoom-pet="${p.id}" />`
         : (p.emoji || (p.species === "Dog" ? "🐕" : "🐈"));
       const billParts = [];
       const vaxItem = (p.unlocks || []).find((x) => x.key === "vaccinated");
@@ -284,6 +295,7 @@
       const careBillLine = billParts.join(" + ");
       return `
         <article class="card">
+          ${galleryHtml}
           <div class="card-top">
             <div class="pet-title">
               <div class="pet-avatar" style="overflow:hidden;">${avatarHtml}</div>
@@ -327,6 +339,32 @@
         </article>`;
     }).join("");
 
+    grid.querySelectorAll("[data-gal-dir]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const pet = scoredPets.find((x) => x.id === btn.dataset.galPet);
+        if (!pet) return;
+        const photos = Array.isArray(pet.photos) && pet.photos.length ? pet.photos : (pet.photoDataUrl ? [pet.photoDataUrl] : []);
+        if (photos.length < 2) return;
+        const box = grid.querySelector(`[data-petgal="${pet.id}"]`);
+        const cur = Number(box.dataset.idx || 0);
+        const nxt = (cur + Number(btn.dataset.galDir) + photos.length) % photos.length;
+        box.dataset.idx = String(nxt);
+        const img = box.querySelector(".pet-gallery-img");
+        const badge = box.querySelector(`[data-gal-badge="${pet.id}"]`);
+        if (img) img.src = photos[nxt];
+        if (badge) badge.textContent = `${nxt + 1} / ${photos.length}`;
+      });
+    });
+    grid.querySelectorAll("[data-zoom-pet]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === el.dataset.zoomPet);
+        if (!pet) return;
+        const box = grid.querySelector(`[data-petgal="${pet.id}"]`);
+        const startIdx = box ? Number(box.dataset.idx || 0) : 0;
+        openPhotoGallery(pet, startIdx);
+      });
+    });
     grid.querySelectorAll("[data-share]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const pet = scoredPets.find((x) => x.id === btn.dataset.share);
@@ -869,11 +907,23 @@
       box.innerHTML = `<span style="color:var(--muted);">No custom pets published under this shelter yet.</span>`;
       return;
     }
-    box.innerHTML = `<strong>Published by this shelter (${mine.length}):</strong>` + mine.map((p) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-top:5px;border:1px solid var(--border);border-radius:8px;">
-        <span>${p.species === "Dog" ? "🐕" : "🐈"} <strong>${p.name}</strong> (${p.ageMonths}m)</span>
+    box.innerHTML = `<strong>Published by this shelter (${mine.length}):</strong>` + mine.map((p) => {
+      const pPhotos = Array.isArray(p.photos) && p.photos.length ? p.photos : (p.photoDataUrl ? [p.photoDataUrl] : []);
+      return `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-top:5px;border:1px solid var(--border);border-radius:8px;gap:8px;">
+        <span style="display:flex;align-items:center;gap:6px;">
+          ${pPhotos.length ? `<img src="${pPhotos[0]}" alt="${p.name}" data-admin-zoom="${p.id}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;cursor:zoom-in;border:1px solid var(--border);" title="Click to view ${pPhotos.length} photo(s)" />` : (p.species === "Dog" ? "🐕" : "🐈")}
+          <span><strong>${p.name}</strong> (${p.ageMonths}m${pPhotos.length ? ` • ${pPhotos.length} photo${pPhotos.length > 1 ? "s" : ""}` : ""})</span>
+        </span>
         <button type="button" class="btn-report" data-delpet="${p.id}">Delete</button>
-      </div>`).join("");
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-admin-zoom]").forEach((img) => {
+      img.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === img.dataset.adminZoom);
+        if (pet) openPhotoGallery(pet, 0);
+      });
+    });
     box.querySelectorAll("[data-delpet]").forEach((btn) => {
       btn.addEventListener("click", () => {
         customPets = customPets.filter((x) => x.id !== btn.dataset.delpet);
@@ -1056,24 +1106,99 @@
     });
   });
 
-  // Live Zero-Cost AI Photo Clarity Coach + instant preview on file selection
-  const newPetPhotoEl = document.getElementById("newPetPhoto");
-  if (newPetPhotoEl) {
-    newPetPhotoEl.addEventListener("change", (e) => {
-      const box = document.getElementById("photoCoachBox");
-      if (!box) return;
-      readImageAsDataUrl(e.target, async (dataUrl) => {
-        if (!dataUrl || !FurForwardEngine.analyzePhotoQuality) { box.style.display = "none"; return; }
-        const q = await FurForwardEngine.analyzePhotoQuality(dataUrl);
-        if (!q) { box.style.display = "none"; return; }
-        box.style.display = "block";
-        box.className = "result-banner " + (q.score >= 70 ? "pass" : "fail");
-        box.innerHTML = `<strong>📸 AI Photo Coach: ${q.score}/100</strong> (${q.resolution}, light ${q.brightness}, sharpness ${q.sharpness})<br/>${q.tips.join(" • ")}`;
-      });
+  // Multi-photo staging buffer + compression + AI Photo Coach + 64-bit dHash guard
+  let stagedPetPhotos = []; // [{ dataUrl, hash, coach }]
+  function compressPhotoToDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onerror = () => resolve(null);
+      reader.onload = () => {
+        const raw = typeof reader.result === "string" ? reader.result : null;
+        if (!raw) { resolve(null); return; }
+        const img = new Image();
+        img.onerror = () => resolve(raw);
+        img.onload = () => {
+          const maxSide = 900;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+            else { w = Math.round((w * maxSide) / h); h = maxSide; }
+          }
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = raw;
+      };
+      reader.readAsDataURL(file);
     });
   }
 
-  // Add new rescue pet (Dog / Cat) and immediately score & publish to Tabs 1-4
+  function renderAdminPhotoStrip() {
+    const strip = document.getElementById("adminPhotoStrip");
+    const coachBox = document.getElementById("photoCoachBox");
+    if (!strip) return;
+    strip.innerHTML = stagedPetPhotos.map((item, idx) => `
+      <div class="admin-thumb">
+        <img src="${item.dataUrl}" alt="Upload ${idx + 1}" data-stage-zoom="${idx}" title="Click to zoom" />
+        <button type="button" data-stage-del="${idx}" aria-label="Remove photo">×</button>
+      </div>`).join("");
+    strip.querySelectorAll("[data-stage-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stagedPetPhotos.splice(Number(btn.dataset.stageDel), 1);
+        renderAdminPhotoStrip();
+      });
+    });
+    strip.querySelectorAll("[data-stage-zoom]").forEach((img) => {
+      img.addEventListener("click", () => {
+        openPhotoGallery({ name: document.getElementById("newPetName").value.trim() || "Preview Pet", species: document.getElementById("newPetSpecies").value, ageMonths: Number(document.getElementById("newPetAge").value) || 12, photos: stagedPetPhotos.map((x) => x.dataUrl) }, Number(img.dataset.stageZoom));
+      });
+    });
+    if (coachBox) {
+      if (!stagedPetPhotos.length) { coachBox.style.display = "none"; return; }
+      const last = stagedPetPhotos[stagedPetPhotos.length - 1].coach;
+      if (last) {
+        coachBox.style.display = "block";
+        coachBox.className = "result-banner " + (last.score >= 70 ? "pass" : "fail");
+        coachBox.innerHTML = `<strong>📸 AI Photo Coach (${stagedPetPhotos.length}/6 photos ready): ${last.score}/100</strong> (${last.resolution}, light ${last.brightness}, sharpness ${last.sharpness})<br/>${last.tips.join(" • ")}`;
+      }
+    }
+  }
+
+  const newPetPhotoEl = document.getElementById("newPetPhoto");
+  if (newPetPhotoEl) {
+    newPetPhotoEl.addEventListener("change", async (e) => {
+      const files = Array.from((e.target && e.target.files) || []);
+      for (const file of files) {
+        if (stagedPetPhotos.length >= 6) {
+          showToast("Maximum 6 photos per pet reached.");
+          break;
+        }
+        const dataUrl = await compressPhotoToDataUrl(file);
+        if (!dataUrl) continue;
+        const hash = FurForwardEngine.computeImageDHash ? await FurForwardEngine.computeImageDHash(dataUrl) : null;
+        if (hash) {
+          const dupExisting = customPets.find((ex) => {
+            const hashes = Array.isArray(ex.photoHashes) ? ex.photoHashes : (ex.photoHash ? [ex.photoHash] : []);
+            return hashes.some((h) => FurForwardEngine.hammingDistance(h, hash) <= 4);
+          });
+          const dupStaged = stagedPetPhotos.some((s) => s.hash && FurForwardEngine.hammingDistance(s.hash, hash) <= 4);
+          if (dupExisting || dupStaged) {
+            showToast(dupExisting ? `Blocked duplicate photo! Matches "${dupExisting.name}".` : "Skipped duplicate photo already selected.");
+            continue;
+          }
+        }
+        const coach = FurForwardEngine.analyzePhotoQuality ? await FurForwardEngine.analyzePhotoQuality(dataUrl) : null;
+        stagedPetPhotos.push({ dataUrl, hash, coach });
+      }
+      newPetPhotoEl.value = "";
+      renderAdminPhotoStrip();
+    });
+  }
+
+  // Add new rescue pet (Dog / Cat) with 1 or multiple photos -> live Hub
   document.getElementById("addPetBtn").addEventListener("click", () => {
     const name = document.getElementById("newPetName").value.trim();
     if (!name) { showToast("Enter a pet name first."); return; }
@@ -1081,61 +1206,50 @@
     const colorMap = { 1: "Black", 2: "Brown", 3: "Golden", 4: "Grey", 5: "Cream", 7: "White" };
     const colorCode = Number(document.getElementById("newPetColor").value);
     const species = document.getElementById("newPetSpecies").value;
-    readImageAsDataUrl(document.getElementById("newPetPhoto"), async (photoDataUrl) => {
-      let photoHash = null;
-      if (photoDataUrl && FurForwardEngine.computeImageDHash) {
-        photoHash = await FurForwardEngine.computeImageDHash(photoDataUrl);
-        if (photoHash) {
-          // Strict 64-bit dHash threshold (<= 4 bits diff) catches exact/re-compressed duplicates
-          // while allowing DIFFERENT look-alike dogs (~16-36 bits diff)!
-          const dup = customPets.find((existing) => existing.photoHash && FurForwardEngine.hammingDistance(existing.photoHash, photoHash) <= 4);
-          if (dup) {
-            const dist = FurForwardEngine.hammingDistance(dup.photoHash, photoHash);
-            showToast(`Blocked duplicate photo! Matches "${dup.name}" (dHash diff: ${dist}/64 bits).`);
-            return;
-          }
-        }
-      }
-      const pet = {
-        id: "USER-" + Date.now().toString().slice(-6),
-        shelterId: sh.id,
-        name,
-        species,
-        ageMonths: Math.max(1, Number(document.getElementById("newPetAge").value) || 12),
-        colorCode,
-        colorLabel: colorMap[colorCode] || "Mixed",
-        maturitySize: Number(document.getElementById("newPetSize").value),
-        furLength: 2,
-        gender: 1,
-        health: Number(document.getElementById("newPetHealth").value),
-        vaccinated: document.getElementById("newPetVax").checked,
-        dewormed: document.getElementById("newPetDeworm").checked,
-        sterilized: document.getElementById("newPetSteril").checked,
-        fee: 0,
-        photoAmt: photoDataUrl ? 3 : 1,
-        photoDataUrl: photoDataUrl || "",
-        photoHash,
-        description: document.getElementById("newPetDesc").value.trim() || `${species} rescued by ${sh.name}. Looking for a loving forever home!`,
-        customNeed: (document.getElementById("newPetCustomNeed").value || "").trim(),
-        customCostRM: Math.max(0, Number(document.getElementById("newPetCustomCost").value) || 0),
-        emoji: species === "Dog" ? "🐕" : "🐈",
-        location: sh.location || "Malaysia",
-      };
-      customPets.unshift(pet);
-      saveCustomPets();
-      rebuildScoredPets();
-      renderPets();
-      refreshYouthList();
-      renderSim();
-      renderPublicShelters();
-      renderCustomPetsList(sh.id);
-      document.getElementById("newPetName").value = "";
-      document.getElementById("newPetDesc").value = "";
-      document.getElementById("newPetCustomNeed").value = "";
-      document.getElementById("newPetCustomCost").value = "";
-      document.getElementById("newPetPhoto").value = "";
-      showToast(`Published ${pet.name}! ${photoHash ? "Unique photo verified (dHash OK)." : "Added live to Rescue Unlock Hub."}`);
-    });
+    const photos = stagedPetPhotos.map((s) => s.dataUrl);
+    const photoHashes = stagedPetPhotos.map((s) => s.hash).filter(Boolean);
+    const pet = {
+      id: "USER-" + Date.now().toString().slice(-6),
+      shelterId: sh.id,
+      name,
+      species,
+      ageMonths: Math.max(1, Number(document.getElementById("newPetAge").value) || 12),
+      colorCode,
+      colorLabel: colorMap[colorCode] || "Mixed",
+      maturitySize: Number(document.getElementById("newPetSize").value),
+      furLength: 2,
+      gender: 1,
+      health: Number(document.getElementById("newPetHealth").value),
+      vaccinated: document.getElementById("newPetVax").checked,
+      dewormed: document.getElementById("newPetDeworm").checked,
+      sterilized: document.getElementById("newPetSteril").checked,
+      fee: 0,
+      photoAmt: photos.length || 1,
+      photos,
+      photoDataUrl: photos[0] || "",
+      photoHashes,
+      photoHash: photoHashes[0] || null,
+      description: document.getElementById("newPetDesc").value.trim() || `${species} rescued by ${sh.name}. Looking for a loving forever home!`,
+      customNeed: (document.getElementById("newPetCustomNeed").value || "").trim(),
+      customCostRM: Math.max(0, Number(document.getElementById("newPetCustomCost").value) || 0),
+      emoji: species === "Dog" ? "🐕" : "🐈",
+      location: sh.location || "Malaysia",
+    };
+    customPets.unshift(pet);
+    saveCustomPets();
+    rebuildScoredPets();
+    renderPets();
+    refreshYouthList();
+    renderSim();
+    renderPublicShelters();
+    renderCustomPetsList(sh.id);
+    stagedPetPhotos = [];
+    renderAdminPhotoStrip();
+    document.getElementById("newPetName").value = "";
+    document.getElementById("newPetDesc").value = "";
+    document.getElementById("newPetCustomNeed").value = "";
+    document.getElementById("newPetCustomCost").value = "";
+    showToast(`Published ${pet.name}${photos.length ? ` with ${photos.length} verified photo(s)` : ""}!`);
   });
 
   shSelect.addEventListener("change", loadShelterForm);
@@ -1789,6 +1903,64 @@
       }
     }
   } catch (_) {}
+
+  // ---- FULL-SCREEN MULTI-PHOTO ZOOM GALLERY LIGHTBOX ----
+  let lbPhotos = [], lbIdx = 0, lbPet = null;
+  const lbModal = document.getElementById("photoGalleryModal");
+
+  function renderLightboxFrame() {
+    if (!lbPhotos.length) return;
+    document.getElementById("lbMainImg").src = lbPhotos[lbIdx];
+    document.getElementById("lbCounter").textContent = `${lbIdx + 1} / ${lbPhotos.length}`;
+    const prevBtn = document.getElementById("lbPrev");
+    const nextBtn = document.getElementById("lbNext");
+    if (prevBtn) prevBtn.style.display = lbPhotos.length > 1 ? "grid" : "none";
+    if (nextBtn) nextBtn.style.display = lbPhotos.length > 1 ? "grid" : "none";
+    document.getElementById("lbThumbs").innerHTML = lbPhotos.length > 1 ? lbPhotos.map((src, i) => `
+      <img src="${src}" alt="Photo ${i + 1}" class="${i === lbIdx ? "active" : ""}" data-lb-idx="${i}" />`).join("") : "";
+    document.querySelectorAll("[data-lb-idx]").forEach((img) => {
+      img.addEventListener("click", () => { lbIdx = Number(img.dataset.lbIdx); renderLightboxFrame(); });
+    });
+  }
+
+  function openPhotoGallery(pet, startIdx = 0) {
+    const photos = Array.isArray(pet.photos) && pet.photos.length ? pet.photos : (pet.photoDataUrl ? [pet.photoDataUrl] : []);
+    if (!photos.length || !lbModal) return;
+    lbPet = pet;
+    lbPhotos = photos;
+    lbIdx = Math.max(0, Math.min(photos.length - 1, startIdx));
+    document.getElementById("lbTitle").textContent = `${pet.name} — Photos (${photos.length})`;
+    document.getElementById("lbSubtitle").textContent = `${pet.species} • ${pet.ageMonths} months${pet.location ? " • " + pet.location : ""}`;
+    const act = document.getElementById("lbActions");
+    if (pet.id) {
+      const pu = pet.bestPaidUnlock || pet.bestUnlock;
+      act.innerHTML = `
+        <button type="button" class="btn btn-brand" id="lbAdoptBtn" style="flex:1;">🏡 Adopt ${pet.name} (Free)</button>
+        ${pu ? `<button type="button" class="btn btn-primary" id="lbFundBtn" style="flex:1;">💛 Fund Care (${fmt(pu.costRM)}+)</button>` : ""}`;
+      const ab = document.getElementById("lbAdoptBtn");
+      const fb = document.getElementById("lbFundBtn");
+      if (ab) ab.addEventListener("click", () => { lbModal.classList.remove("open"); openAdoptModal(pet); });
+      if (fb) fb.addEventListener("click", () => { lbModal.classList.remove("open"); openCheckout(pet); });
+    } else {
+      act.innerHTML = "";
+    }
+    renderLightboxFrame();
+    lbModal.classList.add("open");
+  }
+
+  const lbClose = document.getElementById("lbClose");
+  if (lbClose && lbModal) lbClose.addEventListener("click", () => lbModal.classList.remove("open"));
+  if (lbModal) lbModal.addEventListener("click", (e) => { if (e.target === lbModal) lbModal.classList.remove("open"); });
+  const lbPrev = document.getElementById("lbPrev");
+  const lbNext = document.getElementById("lbNext");
+  if (lbPrev) lbPrev.addEventListener("click", () => { if (lbPhotos.length > 1) { lbIdx = (lbIdx - 1 + lbPhotos.length) % lbPhotos.length; renderLightboxFrame(); } });
+  if (lbNext) lbNext.addEventListener("click", () => { if (lbPhotos.length > 1) { lbIdx = (lbIdx + 1) % lbPhotos.length; renderLightboxFrame(); } });
+  document.addEventListener("keydown", (e) => {
+    if (!lbModal || !lbModal.classList.contains("open")) return;
+    if (e.key === "Escape") lbModal.classList.remove("open");
+    if (e.key === "ArrowLeft" && lbPhotos.length > 1) { lbIdx = (lbIdx - 1 + lbPhotos.length) % lbPhotos.length; renderLightboxFrame(); }
+    if (e.key === "ArrowRight" && lbPhotos.length > 1) { lbIdx = (lbIdx + 1) % lbPhotos.length; renderLightboxFrame(); }
+  });
 
   // Global live currency switcher (MYR / USD / INR / EUR / GBP / SGD)
   if (currencySelect) {
