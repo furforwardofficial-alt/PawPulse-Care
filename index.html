@@ -987,19 +987,23 @@
     </div>
   </aside>
 
-  <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
-    <div class="modal-card" style="max-width:480px;">
+  <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 id="shareModalTitle" style="margin:0;">📣 Share &amp; Inspire Kindness</h3>
+        <h3 id="shareModalTitle" style="margin:0;">📣 Share &amp; Create Social Post</h3>
         <button type="button" id="shareModalClose" style="background:none;border:none;font-size:1.35rem;cursor:pointer;color:var(--muted);" aria-label="Close share dialog">×</button>
       </div>
-      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;" id="shareModalSub">Ready-to-send message with live link &amp; donation details — perfect for WhatsApp or text!</p>
-      <textarea id="sharePreviewText" rows="8" readonly style="width:100%;font-size:0.8rem;line-height:1.45;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);resize:none;"></textarea>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-        <a id="shareWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-brand" style="flex:1;min-width:160px;text-decoration:none;text-align:center;">💬 Send on WhatsApp</a>
-        <button type="button" id="shareCopyBtn" class="btn btn-soft" style="flex:1;min-width:140px;">📋 Copy Ad &amp; Link</button>
-        <button type="button" id="shareNativeBtn" class="btn btn-soft" style="display:none;">📱 More Apps</button>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;" id="shareModalSub">Ready-to-post message with live link &amp; donation details — share on WhatsApp or social media in 1 click!</p>
+      <textarea id="sharePreviewText" rows="7" readonly style="width:100%;font-size:0.8rem;line-height:1.45;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);resize:none;"></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+        <a id="shareWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-brand" style="text-decoration:none;text-align:center;">💬 WhatsApp</a>
+        <a id="shareXBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">𝕏 Post on X</a>
+        <a id="shareFbBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">📘 Facebook</a>
+        <a id="shareLiBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">💼 LinkedIn</a>
+        <a id="shareTgBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">✈️ Telegram</a>
+        <button type="button" id="shareCopyBtn" class="btn btn-soft">📋 Copy Post</button>
       </div>
+      <button type="button" id="shareNativeBtn" class="btn btn-soft" style="display:none;width:100%;margin-top:8px;">📱 More Apps / Instagram</button>
     </div>
   </div>
 

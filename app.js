@@ -1990,11 +1990,22 @@
     const modal = document.getElementById("shareModal");
     const preview = document.getElementById("sharePreviewText");
     const waBtn = document.getElementById("shareWhatsappBtn");
+    const xBtn = document.getElementById("shareXBtn");
+    const fbBtn = document.getElementById("shareFbBtn");
+    const liBtn = document.getElementById("shareLiBtn");
+    const tgBtn = document.getElementById("shareTgBtn");
     const nativeBtn = document.getElementById("shareNativeBtn");
     const titleEl = document.getElementById("shareModalTitle");
-    if (titleEl) titleEl.textContent = pet ? `📣 Share ${pet.name} & Split Care` : "📣 Share PawPulse Care";
+    if (titleEl) titleEl.textContent = pet ? `📣 Share ${pet.name} & Split Care` : "📣 Share & Create Social Post";
     if (preview) preview.value = adBody;
     if (waBtn) waBtn.href = `https://wa.me/?text=${encodeURIComponent(adBody)}`;
+    const shortSocialText = pet
+      ? `🐾 Meet ${pet.name} (${pet.species}) waiting at ${sh ? sh.name : "a verified shelter"}! Even ${fmt(pet.dailyCareRM / 2)} buys a warm meal, or adopt for FREE via 100% escrow-verified care 💛`
+      : `🌿 PawPulse Care — Donate verified pet care from ${minGift}, adopt for FREE, or send a Street Rescue SOS! 100% escrow-protected 🐾`;
+    if (xBtn) xBtn.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shortSocialText)}&url=${encodeURIComponent(url)}`;
+    if (fbBtn) fbBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(shortSocialText)}`;
+    if (liBtn) liBtn.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+    if (tgBtn) tgBtn.href = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(adBody)}`;
     const canWebShare = (window.location.protocol === "https:" || window.location.protocol === "http:") && typeof navigator.share === "function";
     if (nativeBtn) nativeBtn.style.display = canWebShare ? "inline-flex" : "none";
     if (modal) modal.classList.add("open");
