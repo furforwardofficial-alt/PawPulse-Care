@@ -1957,71 +1957,98 @@
     if (!canvas || typeof canvas.getContext !== "function") return;
     const ctx = canvas.getContext("2d");
     const W = 1080, H = 1080;
-    const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, "#0b5244");
-    grad.addColorStop(0.55, "#11725e");
-    grad.addColorStop(1, "#1b8e73");
-    ctx.fillStyle = grad;
+
+    // Warm sunlit-cream & calm forest-emerald editorial poster background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#0b5244");
+    bgGrad.addColorStop(0.58, "#0f6e5c");
+    bgGrad.addColorStop(1, "#093e33");
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Soft glowing lake aura
-    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-    ctx.beginPath(); ctx.arc(900, 180, 260, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(160, 920, 220, 0, Math.PI * 2); ctx.fill();
+    // Subtle soft atmospheric circles
+    ctx.fillStyle = "rgba(255, 248, 232, 0.07)";
+    ctx.beginPath(); ctx.arc(920, 140, 280, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(140, 940, 240, 0, Math.PI * 2); ctx.fill();
 
-    // Brand badge
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    // Top brand header pill + Verified Shield
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(64, 58, 430, 68, 34);
-    else ctx.rect(64, 58, 430, 68);
+    if (ctx.roundRect) ctx.roundRect(64, 52, 470, 66, 33);
+    else ctx.rect(64, 52, 470, 66);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 34px Inter, system-ui, sans-serif";
-    ctx.fillText("🐾 PawPulse Care • Verified", 92, 104);
+    ctx.font = "800 32px Inter, system-ui, sans-serif";
+    ctx.fillText("PawPulse Care  •  100% Verified", 96, 95);
 
-    // Center visual frame
+    ctx.fillStyle = "#f9df9d";
+    ctx.font = "700 28px Inter, system-ui, sans-serif";
+    ctx.fillText("Escrow Protected", 760, 95);
+
+    // White elevated card frame behind photos + copy for crisp contrast
     const drawTextOverlay = () => {
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "800 54px Inter, system-ui, sans-serif";
-      const headline = pet ? `Meet ${pet.name} (${pet.species})` : "Every Heartbeat Deserves";
-      const subHeadline = pet ? `Needs Care & a Loving Home 💛` : "a Safe Way Home 🌿💛";
-      ctx.fillText(headline.slice(0, 28), 64, 720);
-      ctx.font = "700 40px Inter, system-ui, sans-serif";
-      ctx.fillStyle = "#dff7ef";
-      ctx.fillText(subHeadline, 64, 780);
-
-      // Impact pill bar
-      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+      // Bottom editorial info card
+      ctx.fillStyle = "#fffdf8";
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(64, 830, 952, 118, 26);
-      else ctx.rect(64, 830, 952, 118);
+      if (ctx.roundRect) ctx.roundRect(64, 678, 952, 294, 30);
+      else ctx.rect(64, 678, 952, 294);
       ctx.fill();
 
       ctx.fillStyle = "#0a4d40";
+      ctx.font = "800 50px Inter, system-ui, sans-serif";
+      const headline = pet ? `Meet ${pet.name} (${pet.species})` : "Every Heartbeat Deserves";
+      ctx.fillText(headline.slice(0, 27), 100, 748);
+
+      ctx.fillStyle = "#e45d3c";
+      ctx.font = "700 34px Inter, system-ui, sans-serif";
+      const subHeadline = pet
+        ? `Waiting for a loving home & safe daily care`
+        : "a Safe, Loving Way Home";
+      ctx.fillText(subHeadline, 100, 798);
+
+      // Divider line
+      ctx.strokeStyle = "#e6dfd2";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(100, 828);
+      ctx.lineTo(980, 828);
+      ctx.stroke();
+
+      // Clear CTA & impact details
+      ctx.fillStyle = "#1b2a26";
       ctx.font = "800 32px Inter, system-ui, sans-serif";
       const line1 = pet
-        ? `🍲 1 Meal: ${fmt(pet.dailyCareRM / 2)}   •   🏡 Adopt for FREE`
-        : `💛 Donate from ${minGift}   •   🏡 Adopt for FREE`;
-      ctx.fillText(line1, 96, 885);
+        ? `1 Warm Meal: ${fmt(pet.dailyCareRM / 2)}   •   Adopt for FREE`
+        : `Donate from ${minGift}   •   Adopt for FREE`;
+      ctx.fillText(line1, 100, 882);
+
       ctx.fillStyle = "#5a6a64";
       ctx.font = "700 26px Inter, system-ui, sans-serif";
-      ctx.fillText("🔒 100% Escrow-Protected Shelters  •  🚨 Street Rescue SOS", 96, 926);
+      ctx.fillText("Verified Animal Shelters  •  Instant Street Rescue SOS", 100, 932);
 
-      ctx.fillStyle = "rgba(255,255,255,0.88)";
-      ctx.font = "600 26px Inter, system-ui, sans-serif";
-      ctx.fillText("furforwardofficial-alt.github.io/PawPulse-Care", 64, 1018);
+      // Clean brand footer (no GitHub URL)
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.font = "700 26px Inter, system-ui, sans-serif";
+      ctx.fillText("PawPulse Care  •  Scan or Tap Link to Help Today", 64, 1026);
     };
 
     const drawPhotoInFrame = (imgEl) => {
+      // Soft white photo border
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(56, 144, 968, 504, 34);
+      else ctx.rect(56, 144, 968, 504);
+      ctx.fill();
+
       ctx.save();
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(64, 162, 952, 480, 32);
-      else ctx.rect(64, 162, 952, 480);
+      if (ctx.roundRect) ctx.roundRect(64, 152, 952, 488, 28);
+      else ctx.rect(64, 152, 952, 488);
       ctx.clip();
-      const scale = Math.max(952 / imgEl.width, 480 / imgEl.height);
+      const scale = Math.max(952 / imgEl.width, 488 / imgEl.height);
       const dw = imgEl.width * scale;
       const dh = imgEl.height * scale;
-      ctx.drawImage(imgEl, 64 + (952 - dw) / 2, 162 + (480 - dh) / 2, dw, dh);
+      ctx.drawImage(imgEl, 64 + (952 - dw) / 2, 152 + (488 - dh) / 2, dw, dh);
       ctx.restore();
       drawTextOverlay();
     };
