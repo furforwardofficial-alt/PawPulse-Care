@@ -1,4 +1,4 @@
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
 :root {
   --bg: #f7f3ed;
   --surface: #ffffff;
@@ -316,7 +316,8 @@ body {
 }
 .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: start; }
+button, a, select, input, textarea { touch-action: manipulation; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: start; }
 .card {
   background: var(--surface);
   border: 1px solid rgba(223, 215, 202, 0.9);
@@ -1214,12 +1215,40 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
 }
 
 @media (max-width: 860px) {
-  .hero { grid-template-columns: 1fr; padding: 22px; }
-  .story-stage { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr; padding: 20px 18px; }
+  .story-stage { grid-template-columns: 1fr; padding: 16px; }
   .two-col { grid-template-columns: 1fr; }
   .tier-track { grid-template-columns: 1fr 1fr; }
   .steps-strip { grid-template-columns: 1fr; }
-  .mascot-bubble { display: none; }
-  .mascot-buddy.happy .mascot-bubble { display: block; }
-  .mascot-btn { width: 78px; height: 78px; }
+  .mascot-bubble { max-width: 142px; font-size: 0.66rem; padding: 5px 9px; margin-bottom: 6px; }
+  .mascot-btn { width: 82px; height: 82px; }
+}
+
+@media (max-width: 640px) {
+  .container { padding: 14px 12px 110px; }
+  .topbar { position: static; }
+  .topbar-inner { padding: 10px 12px; gap: 10px; }
+  .badges { width: 100%; justify-content: space-between; gap: 6px; }
+  .header-auth-pair { margin-left: auto; gap: 8px; }
+  .avatar-auth-btn { width: 34px; height: 34px; font-size: 0.9rem; }
+  .pill { font-size: 0.72rem; padding: 4px 8px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  #openSosBtn { margin-left: 0; flex-shrink: 0; }
+  .hero h1 { font-size: 1.48rem; }
+  .hero p { font-size: 0.9rem; }
+  .hero-stats { gap: 8px; }
+  .stat-box { padding: 11px; }
+  .stat-box .num { font-size: 1.25rem; }
+  .modal-backdrop { padding: 10px; }
+  .modal { padding: 16px; max-height: 90vh; overflow-y: auto; border-radius: 16px; }
+  .kopi-drawer { right: 10px; bottom: 106px; width: calc(100vw - 20px); max-height: 72vh; }
+  .mascot-buddy { right: 10px; bottom: 10px; }
+  .mascot-btn { width: 74px; height: 74px; }
+}
+
+@media (max-width: 420px) {
+  .gw-grid { grid-template-columns: 1fr; }
+  .tier-track { grid-template-columns: 1fr; }
+  .card-actions { flex-wrap: wrap; }
 }
