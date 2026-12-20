@@ -83,6 +83,12 @@
       } catch (err) { console.error(err); }
     });
   }
+  const heroSosBtn = document.getElementById("heroSosBtn");
+  if (heroSosBtn) {
+    heroSosBtn.addEventListener("click", () => {
+      try { openSosModal(); } catch (err) { console.error(err); }
+    });
+  }
   const themeBtn = document.getElementById("themeToggleBtn");
   const themeIcon = document.getElementById("themeToggleIcon");
   const applyTheme = (mode) => {
