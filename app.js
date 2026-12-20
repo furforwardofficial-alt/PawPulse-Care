@@ -37,8 +37,19 @@
     const rawCP = JSON.parse(localStorage.getItem(CUSTOM_PETS_KEY) || "[]");
     if (Array.isArray(rawCP)) customPets = rawCP;
   } catch (_) {}
+  function cloudUpsert(id, kind, payload) {
+    if (typeof PawPulseCloud !== "undefined" && PawPulseCloud && typeof PawPulseCloud.upsert === "function") {
+      PawPulseCloud.upsert(id, kind, payload);
+    }
+  }
+  function cloudRemove(id) {
+    if (typeof PawPulseCloud !== "undefined" && PawPulseCloud && typeof PawPulseCloud.remove === "function") {
+      PawPulseCloud.remove(id);
+    }
+  }
   function saveCustomPets() {
     try { localStorage.setItem(CUSTOM_PETS_KEY, JSON.stringify(customPets)); } catch (_) {}
+    customPets.forEach((p) => { if (p && p.id) cloudUpsert("pet:" + p.id, "pet", p); });
   }
   function rebuildScoredPets() {
     scoredPets = [...customPets, ...bundle.samplePets].map((p) => {
@@ -285,6 +296,7 @@
   } catch (_) {}
   function saveAdoptions() {
     try { localStorage.setItem(ADOPTIONS_KEY, JSON.stringify(adoptions)); } catch (_) {}
+    cloudUpsert("adoptions_list", "adoptions", adoptions);
   }
 
   let totalRM = 0, totalDays = 0;
@@ -316,10 +328,12 @@
   function addPetRaisedRM(petId, amtRM) {
     petRaisedMap[petId] = +(getPetRaisedRM(petId) + Number(amtRM || 0)).toFixed(2);
     try { localStorage.setItem(PET_RAISED_KEY, JSON.stringify(petRaisedMap)); } catch (_) {}
+    cloudUpsert("raised:" + petId, "pet_raised", { petId, amountRM: petRaisedMap[petId] });
   }
   function savePetBillOverride(petId, need, costRM) {
     petBillOverrides[petId] = { customNeed: String(need || "").trim(), customCostRM: +Math.max(0, Number(costRM) || 0).toFixed(2) };
     try { localStorage.setItem(PET_BILLS_KEY, JSON.stringify(petBillOverrides)); } catch (_) {}
+    cloudUpsert("bill:" + petId, "pet_bill", { petId, ...petBillOverrides[petId] });
   }
   const STORAGE_KEY = "furforward_shelters_v1";
   function defaultShelters() {
@@ -339,6 +353,7 @@
   } catch (_) {}
   function saveShelters() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(shelters)); } catch (_) {}
+    Object.values(shelters).forEach((s) => { if (s && s.id) cloudUpsert("shelter:" + s.id, "shelter", s); });
   }
   function getShelter(id) {
     if (!shelters[id]) {
@@ -3113,4 +3128,57 @@
       showToast(`Switched display currency to ${currentCurrency}${extra}`);
     });
   }
+
+  // Real-time Supabase Cloud Sync (pulls live pets, shelters, raised goals, bills & adoptions across all devices)
+  async function syncFromCloud() {
+    if (typeof PawPulseCloud === "undefined" || !PawPulseCloud || typeof PawPulseCloud.fetchAll !== "function") return;
+    const res = await PawPulseCloud.fetchAll();
+    if (!res.ok || !Array.isArray(res.rows) || !res.rows.length) return;
+    let changed = false;
+    const cloudPets = [];
+    for (const row of res.rows) {
+      if (!row || !row.kind || !row.payload) continue;
+      if (row.kind === "pet" && row.payload.id) {
+        cloudPets.push(row.payload);
+      } else if (row.kind === "shelter" && row.payload.id) {
+        shelters[row.payload.id] = { ...(shelters[row.payload.id] || {}), ...row.payload };
+        changed = true;
+      } else if (row.kind === "pet_raised" && row.payload.petId) {
+        const cur = getPetRaisedRM(row.payload.petId);
+        const inc = Number(row.payload.amountRM) || 0;
+        if (inc > cur) { petRaisedMap[row.payload.petId] = +inc.toFixed(2); changed = true; }
+      } else if (row.kind === "pet_bill" && row.payload.petId) {
+        petBillOverrides[row.payload.petId] = {
+          customNeed: String(row.payload.customNeed || "").trim(),
+          customCostRM: +Math.max(0, Number(row.payload.customCostRM) || 0).toFixed(2),
+        };
+        changed = true;
+      } else if (row.kind === "adoptions" && Array.isArray(row.payload)) {
+        const existingIds = new Set(adoptions.map((a) => a.id));
+        for (const ad of row.payload) {
+          if (ad && ad.id && !existingIds.has(ad.id)) { adoptions.push(ad); changed = true; }
+        }
+      }
+    }
+    if (cloudPets.length) {
+      const byId = new Map(customPets.map((p) => [p.id, p]));
+      for (const cp of cloudPets) {
+        byId.set(cp.id, cp);
+      }
+      customPets = Array.from(byId.values());
+      try { localStorage.setItem(CUSTOM_PETS_KEY, JSON.stringify(customPets)); } catch (_) {}
+      changed = true;
+    }
+    if (changed) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(shelters)); } catch (_) {}
+      try { localStorage.setItem(PET_RAISED_KEY, JSON.stringify(petRaisedMap)); } catch (_) {}
+      try { localStorage.setItem(PET_BILLS_KEY, JSON.stringify(petBillOverrides)); } catch (_) {}
+      rebuildScoredPets();
+      try { renderPets(); } catch (_) {}
+      try { renderPublicShelters(); } catch (_) {}
+      try { refreshYouthList(); } catch (_) {}
+    }
+  }
+  syncFromCloud();
+  setInterval(syncFromCloud, 25000);
 })();
