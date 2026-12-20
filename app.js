@@ -572,6 +572,132 @@
   });
   runTwinMatch();
 
+  // Lost Pet Photo Visual Matcher (100% client-side Canvas RGB/coat-signature comparison)
+  let lostPetImgDataUrl = "";
+  function extractImgSignature(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof Image === "undefined") { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const c = document.createElement("canvas");
+          c.width = 24; c.height = 24;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const d = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, n = 0;
+          const vec = [];
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 40) continue;
+            r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+            if (i % 16 === 0) vec.push(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+          }
+          if (!n) { resolve(null); return; }
+          r /= n; g /= n; b /= n;
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          let coat = "Mixed";
+          if (lum < 0.25) coat = "Black";
+          else if (lum > 0.78 && Math.max(r, g, b) - Math.min(r, g, b) < 35) coat = "White";
+          else if (r > g + 15 && g > b + 10) coat = lum > 0.58 ? "Golden" : "Brown";
+          else if (Math.abs(r - g) < 22 && Math.abs(g - b) < 22) coat = "Gray";
+          resolve({ r, g, b, lum, coat, vec });
+        } catch (_) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
+  async function runLostPetSearch() {
+    const out = document.getElementById("lostPetResults");
+    const speciesSel = document.getElementById("lostPetSpecies");
+    if (!out) return;
+    if (!lostPetImgDataUrl) {
+      out.innerHTML = `<div class="notice" style="margin:0;">Please upload a photo of your lost pet first to scan shelter listings.</div>`;
+      return;
+    }
+    const wantSpecies = speciesSel ? speciesSel.value : "Any";
+    const userSig = await extractImgSignature(lostPetImgDataUrl);
+    const metaEl = document.getElementById("lostPetScanMeta");
+    if (metaEl && userSig) {
+      metaEl.textContent = `Detected coat tone: ${userSig.coat} • Scanning ${scoredPets.length} listed pets…`;
+    }
+    const candidates = scoredPets.filter((p) => !adoptedPetIds.has(p.id) && (wantSpecies === "Any" || p.species === wantSpecies));
+    const scored = [];
+    for (const p of candidates) {
+      let score = 52;
+      const pPhoto = (Array.isArray(p.photos) && p.photos.length) ? p.photos[0] : p.photoDataUrl;
+      if (userSig && pPhoto) {
+        const pSig = await extractImgSignature(pPhoto);
+        if (pSig) {
+          const dist = Math.hypot(userSig.r - pSig.r, userSig.g - pSig.g, userSig.b - pSig.b) / 441.67;
+          score = Math.round(Math.max(40, Math.min(98, (1 - dist) * 100)));
+        }
+      } else if (userSig) {
+        const lbl = String(p.colorLabel || "").toLowerCase();
+        if (lbl.includes(userSig.coat.toLowerCase())) score = 88;
+        else if ((userSig.coat === "Golden" || userSig.coat === "Brown") && (lbl.includes("brown") || lbl.includes("gold") || lbl.includes("cream") || lbl.includes("cinnamon"))) score = 84;
+        else if (userSig.coat === "Black" && lbl.includes("dark")) score = 82;
+        else if (userSig.lum > 0.55 && (lbl.includes("white") || lbl.includes("cream") || lbl.includes("gold"))) score = 74;
+        else score = 60;
+      }
+      scored.push({ pet: p, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, 3);
+    if (!top.length) {
+      out.innerHTML = `<div class="notice" style="margin:0;">No ${wantSpecies} listings found right now. Try switching Species to "Any" or send a Rescue SOS alert!</div>`;
+      return;
+    }
+    out.innerHTML = top.map(({ pet, score }) => {
+      const sh = getShelter(pet.shelterId);
+      const pPhoto = (Array.isArray(pet.photos) && pet.photos.length) ? pet.photos[0] : pet.photoDataUrl;
+      const thumb = pPhoto
+        ? `<img src="${pPhoto}" alt="${pet.name}" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex-shrink:0;" />`
+        : `<div style="width:54px;height:54px;border-radius:10px;background:var(--surface-alt);display:grid;place-items:center;font-size:1.5rem;flex-shrink:0;">${pet.emoji || (pet.species === "Cat" ? "🐈" : "🐕")}</div>`;
+      return `
+        <div style="display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);">
+          ${thumb}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>${pet.name}</strong>
+              <span class="pill pill-green">${score}% Visual Match</span>
+            </div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${pet.species} • ${pet.colorLabel || "Mixed"} • ${sh ? sh.name : "Verified Shelter"}</div>
+            <div style="font-size:0.74rem;color:var(--brand-dark);font-weight:700;margin-top:2px;">📞 ${sh && sh.phone ? sh.phone : "Contact via Shelter Directory"}</div>
+          </div>
+          <button type="button" class="btn btn-soft" data-lost-view="${pet.id}" style="padding:7px 10px;font-size:0.76rem;flex-shrink:0;">View</button>
+        </div>`;
+    }).join("");
+    out.querySelectorAll("[data-lost-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === btn.dataset.lostView);
+        if (pet) openCheckout(pet);
+      });
+    });
+  }
+
+  const lostInput = document.getElementById("lostPetPhotoInput");
+  if (lostInput) {
+    lostInput.addEventListener("change", () => {
+      const f = lostInput.files && lostInput.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        lostPetImgDataUrl = String(reader.result || "");
+        const wrap = document.getElementById("lostPetPreviewWrap");
+        const imgEl = document.getElementById("lostPetPreviewImg");
+        if (wrap) wrap.style.display = "flex";
+        if (imgEl) imgEl.src = lostPetImgDataUrl;
+        runLostPetSearch();
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+  const lostBtn = document.getElementById("lostPetSearchBtn");
+  if (lostBtn) lostBtn.addEventListener("click", runLostPetSearch);
+
   // TAB 3: Skill-to-Sponsor Youth Loop
   let weakPets = scoredPets.filter((p) => p.textQuality < 0.72);
   const ySelect = document.getElementById("youthPetSelect");
@@ -707,6 +833,132 @@
         updateHeader();
         try { renderPets(); } catch (e) { console.error("renderPets:", e); }
         runTwinMatch();
+
+  // Lost Pet Photo Visual Matcher (100% client-side Canvas RGB/coat-signature comparison)
+  let lostPetImgDataUrl = "";
+  function extractImgSignature(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof Image === "undefined") { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const c = document.createElement("canvas");
+          c.width = 24; c.height = 24;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const d = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, n = 0;
+          const vec = [];
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 40) continue;
+            r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+            if (i % 16 === 0) vec.push(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+          }
+          if (!n) { resolve(null); return; }
+          r /= n; g /= n; b /= n;
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          let coat = "Mixed";
+          if (lum < 0.25) coat = "Black";
+          else if (lum > 0.78 && Math.max(r, g, b) - Math.min(r, g, b) < 35) coat = "White";
+          else if (r > g + 15 && g > b + 10) coat = lum > 0.58 ? "Golden" : "Brown";
+          else if (Math.abs(r - g) < 22 && Math.abs(g - b) < 22) coat = "Gray";
+          resolve({ r, g, b, lum, coat, vec });
+        } catch (_) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
+  async function runLostPetSearch() {
+    const out = document.getElementById("lostPetResults");
+    const speciesSel = document.getElementById("lostPetSpecies");
+    if (!out) return;
+    if (!lostPetImgDataUrl) {
+      out.innerHTML = `<div class="notice" style="margin:0;">Please upload a photo of your lost pet first to scan shelter listings.</div>`;
+      return;
+    }
+    const wantSpecies = speciesSel ? speciesSel.value : "Any";
+    const userSig = await extractImgSignature(lostPetImgDataUrl);
+    const metaEl = document.getElementById("lostPetScanMeta");
+    if (metaEl && userSig) {
+      metaEl.textContent = `Detected coat tone: ${userSig.coat} • Scanning ${scoredPets.length} listed pets…`;
+    }
+    const candidates = scoredPets.filter((p) => !adoptedPetIds.has(p.id) && (wantSpecies === "Any" || p.species === wantSpecies));
+    const scored = [];
+    for (const p of candidates) {
+      let score = 52;
+      const pPhoto = (Array.isArray(p.photos) && p.photos.length) ? p.photos[0] : p.photoDataUrl;
+      if (userSig && pPhoto) {
+        const pSig = await extractImgSignature(pPhoto);
+        if (pSig) {
+          const dist = Math.hypot(userSig.r - pSig.r, userSig.g - pSig.g, userSig.b - pSig.b) / 441.67;
+          score = Math.round(Math.max(40, Math.min(98, (1 - dist) * 100)));
+        }
+      } else if (userSig) {
+        const lbl = String(p.colorLabel || "").toLowerCase();
+        if (lbl.includes(userSig.coat.toLowerCase())) score = 88;
+        else if ((userSig.coat === "Golden" || userSig.coat === "Brown") && (lbl.includes("brown") || lbl.includes("gold") || lbl.includes("cream") || lbl.includes("cinnamon"))) score = 84;
+        else if (userSig.coat === "Black" && lbl.includes("dark")) score = 82;
+        else if (userSig.lum > 0.55 && (lbl.includes("white") || lbl.includes("cream") || lbl.includes("gold"))) score = 74;
+        else score = 60;
+      }
+      scored.push({ pet: p, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, 3);
+    if (!top.length) {
+      out.innerHTML = `<div class="notice" style="margin:0;">No ${wantSpecies} listings found right now. Try switching Species to "Any" or send a Rescue SOS alert!</div>`;
+      return;
+    }
+    out.innerHTML = top.map(({ pet, score }) => {
+      const sh = getShelter(pet.shelterId);
+      const pPhoto = (Array.isArray(pet.photos) && pet.photos.length) ? pet.photos[0] : pet.photoDataUrl;
+      const thumb = pPhoto
+        ? `<img src="${pPhoto}" alt="${pet.name}" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex-shrink:0;" />`
+        : `<div style="width:54px;height:54px;border-radius:10px;background:var(--surface-alt);display:grid;place-items:center;font-size:1.5rem;flex-shrink:0;">${pet.emoji || (pet.species === "Cat" ? "🐈" : "🐕")}</div>`;
+      return `
+        <div style="display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);">
+          ${thumb}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>${pet.name}</strong>
+              <span class="pill pill-green">${score}% Visual Match</span>
+            </div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${pet.species} • ${pet.colorLabel || "Mixed"} • ${sh ? sh.name : "Verified Shelter"}</div>
+            <div style="font-size:0.74rem;color:var(--brand-dark);font-weight:700;margin-top:2px;">📞 ${sh && sh.phone ? sh.phone : "Contact via Shelter Directory"}</div>
+          </div>
+          <button type="button" class="btn btn-soft" data-lost-view="${pet.id}" style="padding:7px 10px;font-size:0.76rem;flex-shrink:0;">View</button>
+        </div>`;
+    }).join("");
+    out.querySelectorAll("[data-lost-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === btn.dataset.lostView);
+        if (pet) openCheckout(pet);
+      });
+    });
+  }
+
+  const lostInput = document.getElementById("lostPetPhotoInput");
+  if (lostInput) {
+    lostInput.addEventListener("change", () => {
+      const f = lostInput.files && lostInput.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        lostPetImgDataUrl = String(reader.result || "");
+        const wrap = document.getElementById("lostPetPreviewWrap");
+        const imgEl = document.getElementById("lostPetPreviewImg");
+        if (wrap) wrap.style.display = "flex";
+        if (imgEl) imgEl.src = lostPetImgDataUrl;
+        runLostPetSearch();
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+  const lostBtn = document.getElementById("lostPetSearchBtn");
+  if (lostBtn) lostBtn.addEventListener("click", runLostPetSearch);
         refreshYouthList();
         renderSim();
         try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
@@ -2380,6 +2632,132 @@
       refreshCurrencyCopy();
       try { renderPets(); } catch (e) { console.error("renderPets:", e); }
       runTwinMatch();
+
+  // Lost Pet Photo Visual Matcher (100% client-side Canvas RGB/coat-signature comparison)
+  let lostPetImgDataUrl = "";
+  function extractImgSignature(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof Image === "undefined") { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const c = document.createElement("canvas");
+          c.width = 24; c.height = 24;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const d = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, n = 0;
+          const vec = [];
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 40) continue;
+            r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+            if (i % 16 === 0) vec.push(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+          }
+          if (!n) { resolve(null); return; }
+          r /= n; g /= n; b /= n;
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          let coat = "Mixed";
+          if (lum < 0.25) coat = "Black";
+          else if (lum > 0.78 && Math.max(r, g, b) - Math.min(r, g, b) < 35) coat = "White";
+          else if (r > g + 15 && g > b + 10) coat = lum > 0.58 ? "Golden" : "Brown";
+          else if (Math.abs(r - g) < 22 && Math.abs(g - b) < 22) coat = "Gray";
+          resolve({ r, g, b, lum, coat, vec });
+        } catch (_) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
+  async function runLostPetSearch() {
+    const out = document.getElementById("lostPetResults");
+    const speciesSel = document.getElementById("lostPetSpecies");
+    if (!out) return;
+    if (!lostPetImgDataUrl) {
+      out.innerHTML = `<div class="notice" style="margin:0;">Please upload a photo of your lost pet first to scan shelter listings.</div>`;
+      return;
+    }
+    const wantSpecies = speciesSel ? speciesSel.value : "Any";
+    const userSig = await extractImgSignature(lostPetImgDataUrl);
+    const metaEl = document.getElementById("lostPetScanMeta");
+    if (metaEl && userSig) {
+      metaEl.textContent = `Detected coat tone: ${userSig.coat} • Scanning ${scoredPets.length} listed pets…`;
+    }
+    const candidates = scoredPets.filter((p) => !adoptedPetIds.has(p.id) && (wantSpecies === "Any" || p.species === wantSpecies));
+    const scored = [];
+    for (const p of candidates) {
+      let score = 52;
+      const pPhoto = (Array.isArray(p.photos) && p.photos.length) ? p.photos[0] : p.photoDataUrl;
+      if (userSig && pPhoto) {
+        const pSig = await extractImgSignature(pPhoto);
+        if (pSig) {
+          const dist = Math.hypot(userSig.r - pSig.r, userSig.g - pSig.g, userSig.b - pSig.b) / 441.67;
+          score = Math.round(Math.max(40, Math.min(98, (1 - dist) * 100)));
+        }
+      } else if (userSig) {
+        const lbl = String(p.colorLabel || "").toLowerCase();
+        if (lbl.includes(userSig.coat.toLowerCase())) score = 88;
+        else if ((userSig.coat === "Golden" || userSig.coat === "Brown") && (lbl.includes("brown") || lbl.includes("gold") || lbl.includes("cream") || lbl.includes("cinnamon"))) score = 84;
+        else if (userSig.coat === "Black" && lbl.includes("dark")) score = 82;
+        else if (userSig.lum > 0.55 && (lbl.includes("white") || lbl.includes("cream") || lbl.includes("gold"))) score = 74;
+        else score = 60;
+      }
+      scored.push({ pet: p, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, 3);
+    if (!top.length) {
+      out.innerHTML = `<div class="notice" style="margin:0;">No ${wantSpecies} listings found right now. Try switching Species to "Any" or send a Rescue SOS alert!</div>`;
+      return;
+    }
+    out.innerHTML = top.map(({ pet, score }) => {
+      const sh = getShelter(pet.shelterId);
+      const pPhoto = (Array.isArray(pet.photos) && pet.photos.length) ? pet.photos[0] : pet.photoDataUrl;
+      const thumb = pPhoto
+        ? `<img src="${pPhoto}" alt="${pet.name}" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex-shrink:0;" />`
+        : `<div style="width:54px;height:54px;border-radius:10px;background:var(--surface-alt);display:grid;place-items:center;font-size:1.5rem;flex-shrink:0;">${pet.emoji || (pet.species === "Cat" ? "🐈" : "🐕")}</div>`;
+      return `
+        <div style="display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);">
+          ${thumb}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>${pet.name}</strong>
+              <span class="pill pill-green">${score}% Visual Match</span>
+            </div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${pet.species} • ${pet.colorLabel || "Mixed"} • ${sh ? sh.name : "Verified Shelter"}</div>
+            <div style="font-size:0.74rem;color:var(--brand-dark);font-weight:700;margin-top:2px;">📞 ${sh && sh.phone ? sh.phone : "Contact via Shelter Directory"}</div>
+          </div>
+          <button type="button" class="btn btn-soft" data-lost-view="${pet.id}" style="padding:7px 10px;font-size:0.76rem;flex-shrink:0;">View</button>
+        </div>`;
+    }).join("");
+    out.querySelectorAll("[data-lost-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pet = scoredPets.find((x) => x.id === btn.dataset.lostView);
+        if (pet) openCheckout(pet);
+      });
+    });
+  }
+
+  const lostInput = document.getElementById("lostPetPhotoInput");
+  if (lostInput) {
+    lostInput.addEventListener("change", () => {
+      const f = lostInput.files && lostInput.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        lostPetImgDataUrl = String(reader.result || "");
+        const wrap = document.getElementById("lostPetPreviewWrap");
+        const imgEl = document.getElementById("lostPetPreviewImg");
+        if (wrap) wrap.style.display = "flex";
+        if (imgEl) imgEl.src = lostPetImgDataUrl;
+        runLostPetSearch();
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+  const lostBtn = document.getElementById("lostPetSearchBtn");
+  if (lostBtn) lostBtn.addEventListener("click", runLostPetSearch);
       renderSim();
       try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
       if (document.getElementById("checkoutModal").classList.contains("open") && ckPet) {

@@ -374,6 +374,8 @@ button, a, select, input, textarea { touch-action: manipulation; }
 .btn-done { background: var(--brand-soft); color: var(--brand-dark); cursor: default; }
 
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.two-col > *, .hero > *, .story-stage > *, .panel, .card { min-width: 0; }
+.table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
 input[type="text"], input[type="number"], select, textarea {
   width: 100%;
@@ -425,7 +427,9 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   overflow-x: auto;
-  white-space: pre;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-width: 100%;
 }
 
 .toast {
@@ -1227,11 +1231,23 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
 @media (max-width: 640px) {
   .container { padding: 14px 12px 110px; }
   .topbar { position: static; }
-  .topbar-inner { padding: 10px 12px; gap: 10px; }
-  .badges { width: 100%; justify-content: space-between; gap: 6px; }
-  .header-auth-pair { margin-left: auto; gap: 8px; }
-  .avatar-auth-btn { width: 34px; height: 34px; font-size: 0.9rem; }
-  .pill { font-size: 0.72rem; padding: 4px 8px; }
+  .topbar-inner { padding: 10px 12px; gap: 8px; }
+  .badges { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .header-auth-pair {
+    order: -1;
+    width: 100%;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 4px 0 8px;
+    border-bottom: 1px solid var(--border);
+    justify-items: center;
+  }
+  .avatar-auth-btn { width: 36px; height: 36px; font-size: 0.94rem; }
+  #currencySelect { flex: 0 0 auto; }
+  #viewModeToggle, #impactWallet { flex: 1 1 auto; text-align: center; justify-content: center; }
+  .pill { font-size: 0.72rem; padding: 5px 9px; }
   .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }
   .tabs::-webkit-scrollbar { display: none; }
   #openSosBtn { margin-left: 0; flex-shrink: 0; }
