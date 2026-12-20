@@ -23,11 +23,14 @@
           <option value="SGD">🇸🇬 SGD (S$)</option>
           <option value="CNY">🇨🇳 CNY (¥)</option>
         </select>
-        <button type="button" class="pill pill-green" id="themeToggleBtn" style="border:none;cursor:pointer;" title="Switch between Calm Light and Peaceful Night mode">🌙 Night</button>
         <button type="button" class="pill pill-green" id="viewModeToggle" style="border:none;cursor:pointer;" title="Switch homepage stats between Donor View and Judge Tech View">View: Donor (Switch to Judge Tech)</button>
         <span class="pill pill-gold" id="impactWallet">Impact Unlocked: $0.00 (0 days)</span>
         <span class="pill pill-coral" id="dataModeBadge">Loading…</span>
         <div class="header-auth-pair">
+          <button type="button" class="icon-circle-wrap" id="themeToggleBtn" aria-label="Toggle Night / Light Mode" title="Toggle Night / Light Mode">
+            <span class="avatar-auth-btn" id="themeToggleIcon">🌙</span>
+            <span class="icon-caption">Theme</span>
+          </button>
           <button type="button" class="icon-circle-wrap" id="shareSiteBtn" aria-label="Share PawPulse Care to help shelter dogs and cats get funded and adopted faster" title="Share PawPulse Care to help shelter dogs &amp; cats get funded and adopted faster">
             <span class="avatar-auth-btn">🔗</span>
             <span class="icon-caption">Share</span>
@@ -49,16 +52,13 @@
     <section class="hero">
       <div class="hero-floaters" aria-hidden="true">
         <span class="floater">🐾</span>
+        <span class="floater">🌿</span>
         <span class="floater">💛</span>
-        <span class="floater">🐶</span>
-        <span class="floater">🐱</span>
-        <span class="floater">❤️</span>
       </div>
       <div>
-        <h1 id="heroTitle"><span class="gentle-pulse">💛</span> Every pet deserves a faster way home.</h1>
+        <h1 id="heroTitle"><span class="gentle-pulse">🌿</span> Every Heartbeat Deserves a Safe Way Home.</h1>
         <p id="heroDesc">
-          Whether you have <strong>$2 to share</strong> or <strong>30 free seconds to help</strong> — your kindness matters here.
-          Every gift goes through safe escrow protection, and older, shy, or injured pets are never forgotten.
+          Donate verified care from <strong>1¢</strong>, apply to <strong>adopt for free</strong>, or send an instant <strong>Street Rescue SOS</strong> — 100% escrow-protected so every gift directly heals forgotten shelter pets.
         </p>
         <div class="hero-empathy-strip" aria-label="Why giving here feels calm and safe">
           <span class="empathy-chip">🌊 Calm &amp; 100% Escrow Verified</span>
@@ -89,6 +89,11 @@
           <button type="button" class="beat b1" data-beat="waiting">1. Waiting Alone</button>
           <button type="button" class="beat b2" data-beat="help">2. Someone Arrives</button>
           <button type="button" class="beat b3" data-beat="home">3. Happily Home</button>
+        </div>
+        <div class="story-impact-bar" aria-label="Preview how a small gift changes a shelter pet's day">
+          <button type="button" class="impact-chip" data-impact-beat="waiting" data-impact-msg="🍲 Even $1 provides a warm, nourishing meal today — calming shelter anxiety and helping pets trust again.">🍲 $1 • 1 Warm Meal</button>
+          <button type="button" class="impact-chip" data-impact-beat="help" data-impact-msg="🩺 $5 covers a basic vet check & vaccines — cutting estimated shelter waiting time by ~5–7 days.">🩺 $5 • Vet Check</button>
+          <button type="button" class="impact-chip" data-impact-beat="home" data-impact-msg="🏡 $15 unlocks full safe care until adoption — giving a forgotten pet their peaceful walk home.">🏡 $15 • Safe Stay</button>
         </div>
       </div>
 

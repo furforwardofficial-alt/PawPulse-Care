@@ -67,12 +67,14 @@
     });
   }
   const themeBtn = document.getElementById("themeToggleBtn");
+  const themeIcon = document.getElementById("themeToggleIcon");
   const applyTheme = (mode) => {
     const isNight = mode === "night";
     if (document.documentElement) {
       document.documentElement.setAttribute("data-theme", isNight ? "night" : "light");
     }
-    if (themeBtn) themeBtn.textContent = isNight ? "☀️ Light" : "🌙 Night";
+    if (themeIcon) themeIcon.textContent = isNight ? "☀️" : "🌙";
+    if (themeBtn) themeBtn.title = isNight ? "Switch to Calm Light Mode" : "Switch to Peaceful Night Mode";
   };
   applyTheme(localStorage.getItem("pawpulse_theme") || "light");
   if (themeBtn) {
@@ -350,7 +352,7 @@
             <div class="bar-label"><span>Long-Stay Risk (100+ days)</span><span>${riskPct}% (~${p.expectedDays}d)</span></div>
             <div class="meter"><span style="width:${riskPct}%"></span></div>
           </div>
-          <p style="font-size:0.84rem;color:#4f5e58;">${p.description}</p>
+          <p style="font-size:0.84rem;color:var(--muted);">${p.description}</p>
           <div style="display:flex;align-items:center;gap:8px;font-size:0.76rem;color:var(--muted);">
             <span style="width:22px;height:22px;border-radius:999px;overflow:hidden;background:var(--surface-alt);display:grid;place-items:center;border:1px solid var(--border);flex-shrink:0;">
               ${sh.logoDataUrl ? `<img src="${sh.logoDataUrl}" alt="${sh.name}" style="width:100%;height:100%;object-fit:cover;" />` : "🏥"}
@@ -1448,6 +1450,19 @@
         launchHeartBurst();
         goToTab("twin");
         document.getElementById("tab-twin").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+
+  document.querySelectorAll(".impact-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".impact-chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      const cap = document.getElementById("storyCaption");
+      if (cap && chip.dataset.impactMsg) cap.textContent = chip.dataset.impactMsg;
+      const beatName = chip.dataset.impactBeat;
+      if (beatName) {
+        document.querySelectorAll("[data-beat]").forEach((b) => b.classList.toggle("selected", b.dataset.beat === beatName));
       }
     });
   });
