@@ -965,6 +965,16 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
   display: block;
   perspective: 420px;
 }
+.mascot-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 8px 16px rgba(15, 45, 35, 0.24));
+  background: transparent;
+}
 .beagle-img {
   width: 100%;
   height: 100%;
@@ -987,14 +997,44 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
 .mascot-buddy.happy .beagle-woof-img,
 .mascot-buddy.barking .beagle-woof-img { opacity: 1; }
 .mascot-buddy.looking .beagle-img,
-.mascot-btn:hover .beagle-img {
+.mascot-btn:hover .mascot-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 8px 16px rgba(15, 45, 35, 0.24));
+  background: transparent;
+}
+.beagle-img {
   transform: rotateY(0deg) scale(1.03);
 }
 /* Gentle natural nod instead of harsh jumping/flashing! */
-.mascot-buddy.barking .beagle-img {
+.mascot-buddy.barking .mascot-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 8px 16px rgba(15, 45, 35, 0.24));
+  background: transparent;
+}
+.beagle-img {
   transform: rotateY(0deg) rotate(-2deg) scale(1.035);
 }
-.mascot-buddy.happy .beagle-img {
+.mascot-buddy.happy .mascot-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 8px 16px rgba(15, 45, 35, 0.24));
+  background: transparent;
+}
+.beagle-img {
   transform: rotateY(0deg) scale(1.04);
   animation: beagleGentleNod 0.9s ease-in-out 1;
 }
