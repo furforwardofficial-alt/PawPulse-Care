@@ -418,14 +418,53 @@
           <p>Every registered shelter, uploaded logo, contact hotline, Trust Rating (higher = more trusted), escrow balance, and live scam-report count — open to all donors.</p>
         </div>
       </div>
-      <div class="notice" style="background:var(--surface);border-color:var(--border);color:var(--ink);margin-bottom:16px;">
+      <div class="notice" style="background:var(--surface);border-color:var(--border);color:var(--ink);margin-bottom:14px;">
         <strong>Trust Scale (Higher = Safer &amp; More Trusted):</strong>&nbsp;
         <span class="tier-pill tier-0">0/3 Unverified</span> 100% locked in escrow &nbsp;•&nbsp;
         <span class="tier-pill tier-1">1/3 Basic</span> ID linked, low cap &nbsp;•&nbsp;
         <span class="tier-pill tier-2">2/3 Verified</span> NGO docs + vet receipts &nbsp;•&nbsp;
         <span class="tier-pill tier-3">3/3 Highest Trust</span> Audited partner (5+ receipts, 0 reports)
       </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
+        <input type="text" id="shelterLocationFilter" placeholder="📍 Search shelters by city, state, or name (e.g. Selangor, Mumbai)…" style="flex:1;min-width:220px;" />
+        <button type="button" class="btn btn-soft" id="shelterClearLocBtn" style="padding:9px 12px;font-size:0.8rem;">Show All</button>
+      </div>
       <div class="grid" id="publicSheltersGrid"></div>
+
+      <div class="card" style="margin-top:20px;">
+        <h3>🤝 Become a Foster Home or Shelter Volunteer</h3>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">Cannot adopt permanently right now? Offer temporary foster care, transport help, or weekend shelter volunteering — shelters receive your request directly.</p>
+        <form id="fosterForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;">
+          <div>
+            <label for="fosterName">Your Name</label>
+            <input type="text" id="fosterName" placeholder="e.g. Aarav / Mei Ling" required />
+          </div>
+          <div>
+            <label for="fosterContact">Phone or Email</label>
+            <input type="text" id="fosterContact" placeholder="+60 / +91 or email" required />
+          </div>
+          <div>
+            <label for="fosterCity">City / Area</label>
+            <input type="text" id="fosterCity" placeholder="e.g. Petaling Jaya / Pune" required />
+          </div>
+          <div>
+            <label for="fosterRole">How would you like to help?</label>
+            <select id="fosterRole">
+              <option value="Foster Home (Temporary Care)">🏡 Foster Home (Temporary Care)</option>
+              <option value="Shelter Volunteer">🐾 Shelter Volunteer</option>
+              <option value="Rescue Transport Helper">🚗 Rescue Transport Helper</option>
+            </select>
+          </div>
+          <div>
+            <label for="fosterShelterSelect">Preferred Shelter</label>
+            <select id="fosterShelterSelect"></select>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-brand" id="fosterSubmitBtn" style="width:100%;">🤝 Send Volunteer Offer</button>
+          </div>
+        </form>
+        <div id="fosterStatus" class="result-banner" style="display:none;margin-top:10px;"></div>
+      </div>
     </section>
 
     <!-- TAB 5: JUDGE ECONOMICS SIMULATOR -->
@@ -783,6 +822,11 @@
       </div>
       <p id="ckSubtitle" style="font-size:0.84rem;color:var(--muted);margin:6px 0 10px;"></p>
 
+      <div style="display:flex;gap:8px;margin-bottom:10px;" role="group" aria-label="Gift frequency">
+        <button type="button" class="chip active" id="ckFreqOnce" data-freq="One-Time">💛 One-Time Gift</button>
+        <button type="button" class="chip" id="ckFreqMonthly" data-freq="Monthly">📅 Monthly Care Sponsor</button>
+      </div>
+
       <label>Pick a Quick Care Amount — or Enter ANY Amount</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;" id="ckAmountChips"></div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
@@ -809,6 +853,7 @@
 
       <div id="ckEscrowBreakdown" class="result-banner" style="font-size:0.8rem;margin-bottom:12px;"></div>
       <button class="btn btn-primary" id="ckConfirmBtn" style="width:100%;">Confirm Escrow Donation (Demo)</button>
+      <button type="button" class="btn btn-soft" id="ckReceiptBtn" style="display:none;width:100%;margin-top:8px;">🧾 Download Official Receipt (PNG)</button>
     </div>
   </div>
 
@@ -1084,6 +1129,6 @@
   <script src="engine.js"></script>
   <script src="payments.js"></script>
   <script src="auth.js"></script>
-  <script src="app.js?v=20261221"></script>
+  <script src="app.js?v=20261221b"></script>
 </body>
 </html>

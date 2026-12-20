@@ -1019,6 +1019,8 @@
 
   function openCheckout(pet) {
     ckPet = pet;
+    const rcBtn = document.getElementById("ckReceiptBtn");
+    if (rcBtn) rcBtn.style.display = "none";
     const sh = getShelter(pet.shelterId);
     const mealRM = +(pet.dailyCareRM / 2).toFixed(2);
     const fx = FurForwardPayments.FX_FROM_MYR[currentCurrency] || FurForwardPayments.FX_FROM_MYR.MYR;
@@ -1074,6 +1076,59 @@
       updateCheckoutBreakdown();
     });
   });
+  let ckFrequency = "One-Time";
+  let lastReceiptData = null;
+  document.querySelectorAll("[data-freq]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-freq]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      ckFrequency = btn.dataset.freq || "One-Time";
+    });
+  });
+
+  function downloadOfficialReceipt(r) {
+    if (!r) return;
+    const c = document.createElement("canvas");
+    c.width = 920; c.height = 540;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fffdf8";
+    ctx.fillRect(0, 0, 920, 540);
+    ctx.strokeStyle = "#0f6e5c";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(20, 20, 880, 500);
+    ctx.fillStyle = "#0f6e5c";
+    ctx.fillRect(20, 20, 880, 92);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 30px Inter, system-ui, sans-serif";
+    ctx.fillText("PawPulse Care  •  Official Escrow Donation Receipt", 48, 76);
+    ctx.fillStyle = "#1b2a26";
+    ctx.font = "700 22px Inter, system-ui, sans-serif";
+    ctx.fillText(`Receipt ID: ${r.id}`, 48, 160);
+    ctx.fillText(`Date: ${r.dateStr}`, 520, 160);
+    ctx.fillStyle = "#5a6a64";
+    ctx.font = "600 20px Inter, system-ui, sans-serif";
+    ctx.fillText(`Donor: ${r.donorName}`, 48, 212);
+    ctx.fillText(`Pet Supported: ${r.petName}`, 48, 250);
+    ctx.fillText(`Verified Shelter: ${r.shelterName}`, 48, 288);
+    ctx.fillText(`Gateway & Plan: ${r.gateway} (${r.frequency})`, 48, 326);
+    ctx.fillStyle = "#dff1ec";
+    ctx.fillRect(48, 362, 824, 90);
+    ctx.fillStyle = "#0a4d40";
+    ctx.font = "800 30px Inter, system-ui, sans-serif";
+    ctx.fillText(`Amount Unlocked: ${r.amountStr}  •  ~${r.days} Safe Care Days`, 72, 418);
+    ctx.fillStyle = "#5a6a64";
+    ctx.font = "600 17px Inter, system-ui, sans-serif";
+    ctx.fillText("100% Escrow-Protected Ledger  •  Verified NGO Partner Transparency", 48, 492);
+    const a = document.createElement("a");
+    a.download = `pawpulse-receipt-${r.id}.png`;
+    a.href = c.toDataURL("image/png");
+    a.click();
+    showToast("Downloaded Official Donation Receipt PNG!");
+  }
+
+  const ckReceiptBtn = document.getElementById("ckReceiptBtn");
+  if (ckReceiptBtn) ckReceiptBtn.addEventListener("click", () => downloadOfficialReceipt(lastReceiptData));
+
   document.getElementById("ckClose").addEventListener("click", () => document.getElementById("checkoutModal").classList.remove("open"));
   document.getElementById("ckConfirmBtn").addEventListener("click", () => {
     if (!ckPet) return;
@@ -1083,10 +1138,28 @@
     sh.raisedRM = (sh.raisedRM || 0) + ckAmount;
     saveShelters();
     fundedSet.add(ckPet.id);
-    recordDonorEvent({ type: "donation", petName: ckPet.name, amountRM: ckAmount, note: `Care funded via ${ckGateway.toUpperCase()} (${sh.name})` });
+    const freqLabel = ckFrequency === "Monthly" ? "Monthly Care Sponsor" : "One-Time Gift";
+    recordDonorEvent({ type: "donation", petName: ckPet.name, amountRM: ckAmount, note: `${freqLabel} via ${ckGateway.toUpperCase()} (${sh.name})` });
     const eqDays = Math.min(ckPet.expectedDays, +(ckAmount / ckPet.dailyCareRM).toFixed(1));
-    addImpact(ckAmount, eqDays, `Demo ${ckGateway.toUpperCase()} escrow recorded: ${fmt(ckAmount)} for ${ckPet.name}!`);
-    document.getElementById("checkoutModal").classList.remove("open");
+    addImpact(ckAmount, eqDays, `${freqLabel} recorded: ${fmt(ckAmount)} for ${ckPet.name}!`);
+    const donorObj = (typeof currentDonor !== "undefined" && currentDonor) ? currentDonor : null;
+    lastReceiptData = {
+      id: "PPC-" + Date.now().toString().slice(-6),
+      dateStr: new Date().toLocaleDateString(),
+      donorName: donorObj ? donorObj.name : "Kind Guest Donor",
+      petName: `${ckPet.name} (${ckPet.species})`,
+      shelterName: sh.name,
+      gateway: ckGateway.toUpperCase(),
+      frequency: freqLabel,
+      amountStr: fmt(ckAmount),
+      days: eqDays,
+    };
+    const bd = document.getElementById("ckEscrowBreakdown");
+    if (bd) {
+      bd.className = "result-banner pass";
+      bd.innerHTML = `✅ <strong>Thank you! ${freqLabel} confirmed (${fmt(ckAmount)}).</strong> Download your official receipt below or close anytime.`;
+    }
+    if (ckReceiptBtn) ckReceiptBtn.style.display = "block";
     try { renderPets(); } catch (e) { console.error("renderPets:", e); }
     try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
   });
@@ -1326,7 +1399,23 @@
   function renderPublicShelters() {
     const grid = document.getElementById("publicSheltersGrid");
     if (!grid) return;
-    const ids = Object.keys(shelters);
+    const locInput = document.getElementById("shelterLocationFilter");
+    const q = locInput ? locInput.value.trim().toLowerCase() : "";
+    const allIds = Object.keys(shelters);
+    const fosterSel = document.getElementById("fosterShelterSelect");
+    if (fosterSel) {
+      fosterSel.innerHTML = allIds.map((id) => `<option value="${id}">${shelters[id].name} (${shelters[id].location || "Malaysia"})</option>`).join("");
+    }
+    const ids = q
+      ? allIds.filter((id) => {
+          const s = shelters[id];
+          return `${s.name} ${s.location || ""} ${s.animalFocus || ""}`.toLowerCase().includes(q);
+        })
+      : allIds;
+    if (!ids.length) {
+      grid.innerHTML = `<div class="notice" style="grid-column:1/-1;">No shelters matched "<strong>${q}</strong>". Clear the filter to view all registered shelters.</div>`;
+      return;
+    }
     grid.innerHTML = ids.map((id) => {
       const sh = shelters[id];
       const tr = FurForwardEngine.computeTrustTier(sh);
@@ -1361,6 +1450,42 @@
     }).join("");
     grid.querySelectorAll("[data-pub-report]").forEach((btn) => {
       btn.addEventListener("click", () => openReportModal(btn.dataset.pubReport, ""));
+    });
+  }
+
+  const shLocInput = document.getElementById("shelterLocationFilter");
+  if (shLocInput) shLocInput.addEventListener("input", renderPublicShelters);
+  const shClearBtn = document.getElementById("shelterClearLocBtn");
+  if (shClearBtn) {
+    shClearBtn.addEventListener("click", () => {
+      if (shLocInput) shLocInput.value = "";
+      renderPublicShelters();
+    });
+  }
+  const fosterForm = document.getElementById("fosterForm");
+  if (fosterForm) {
+    fosterForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = (document.getElementById("fosterName").value || "").trim();
+      const contact = (document.getElementById("fosterContact").value || "").trim();
+      const city = (document.getElementById("fosterCity").value || "").trim();
+      const role = document.getElementById("fosterRole").value;
+      const shId = document.getElementById("fosterShelterSelect").value;
+      if (!name || !contact || !city) { showToast("Please fill your name, contact, and city."); return; }
+      const sh = getShelter(shId);
+      try {
+        const prev = JSON.parse(localStorage.getItem("pawpulse_foster_v1") || "[]");
+        prev.unshift({ id: "FV-" + Date.now().toString().slice(-5), name, contact, city, role, shelterId: shId, shelterName: sh.name, time: new Date().toLocaleString() });
+        localStorage.setItem("pawpulse_foster_v1", JSON.stringify(prev.slice(0, 30)));
+      } catch (_) {}
+      const st = document.getElementById("fosterStatus");
+      if (st) {
+        st.style.display = "block";
+        st.className = "result-banner pass";
+        st.innerHTML = `🤝 <strong>Thank you, ${name}!</strong> Your <strong>${role}</strong> offer from <strong>${city}</strong> has been logged for <strong>${sh.name}</strong>.`;
+      }
+      celebrateMascot(`Woof! Thank you for offering to ${role}! 💛`);
+      fosterForm.reset();
     });
   }
 
