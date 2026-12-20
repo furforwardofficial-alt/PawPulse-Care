@@ -1767,12 +1767,19 @@
     strip.innerHTML = stagedPetPhotos.map((item, idx) => `
       <div class="admin-thumb">
         <img src="${item.dataUrl}" alt="Upload ${idx + 1}" data-stage-zoom="${idx}" title="Click to zoom" />
+        <button type="button" data-stage-crop="${idx}" aria-label="Crop & edit photo" title="Crop / Rotate / Brighten" style="left:4px;right:auto;background:rgba(15,110,92,0.9);color:#fff;">✂️</button>
         <button type="button" data-stage-del="${idx}" aria-label="Remove photo">×</button>
       </div>`).join("");
     strip.querySelectorAll("[data-stage-del]").forEach((btn) => {
       btn.addEventListener("click", () => {
         stagedPetPhotos.splice(Number(btn.dataset.stageDel), 1);
         renderAdminPhotoStrip();
+      });
+    });
+    strip.querySelectorAll("[data-stage-crop]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openPhotoCropper(Number(btn.dataset.stageCrop));
       });
     });
     strip.querySelectorAll("[data-stage-zoom]").forEach((img) => {
@@ -1819,6 +1826,136 @@
       }
       newPetPhotoEl.value = "";
       renderAdminPhotoStrip();
+      if (files.length === 1 && stagedPetPhotos.length) {
+        openPhotoCropper(stagedPetPhotos.length - 1);
+      }
+    });
+  }
+
+  // Interactive In-Browser Photo Crop, Pan, Rotate & Brightness Studio
+  let cropTargetIdx = -1;
+  let cropImgObj = null;
+  let cropState = { zoom: 1, bright: 1, rot: 0, panX: 0, panY: 0 };
+  const cropModal = document.getElementById("photoCropModal");
+  const cropCanvas = document.getElementById("cropCanvas");
+
+  function drawCropCanvas() {
+    if (!cropCanvas || !cropImgObj) return;
+    const ctx = cropCanvas.getContext("2d");
+    const W = cropCanvas.width, H = cropCanvas.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.filter = `brightness(${cropState.bright})`;
+    ctx.translate(W / 2 + cropState.panX, H / 2 + cropState.panY);
+    ctx.rotate((cropState.rot * Math.PI) / 180);
+    const swap = cropState.rot % 180 !== 0;
+    const iw = swap ? cropImgObj.height : cropImgObj.width;
+    const ih = swap ? cropImgObj.width : cropImgObj.height;
+    const baseScale = Math.max(W / iw, H / ih) * cropState.zoom;
+    ctx.drawImage(cropImgObj, (-cropImgObj.width * baseScale) / 2, (-cropImgObj.height * baseScale) / 2, cropImgObj.width * baseScale, cropImgObj.height * baseScale);
+    ctx.restore();
+    // Subtle rule-of-thirds crop guide
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W / 3, 0); ctx.lineTo(W / 3, H);
+    ctx.moveTo((2 * W) / 3, 0); ctx.lineTo((2 * W) / 3, H);
+    ctx.moveTo(0, H / 3); ctx.lineTo(W, H / 3);
+    ctx.moveTo(0, (2 * H) / 3); ctx.lineTo(W, (2 * H) / 3);
+    ctx.stroke();
+  }
+
+  function openPhotoCropper(idx) {
+    if (!stagedPetPhotos[idx] || !cropModal) return;
+    cropTargetIdx = idx;
+    cropState = { zoom: 1, bright: 1, rot: 0, panX: 0, panY: 0 };
+    const zEl = document.getElementById("cropZoom");
+    const bEl = document.getElementById("cropBright");
+    if (zEl) zEl.value = "1";
+    if (bEl) bEl.value = "1";
+    const zLbl = document.getElementById("cropZoomLbl");
+    const bLbl = document.getElementById("cropBrightLbl");
+    if (zLbl) zLbl.textContent = "1.0×";
+    if (bLbl) bLbl.textContent = "100%";
+    const img = new Image();
+    img.onload = () => {
+      cropImgObj = img;
+      drawCropCanvas();
+      cropModal.classList.add("open");
+    };
+    img.src = stagedPetPhotos[idx].dataUrl;
+  }
+
+  if (cropCanvas) {
+    let dragging = false, lastX = 0, lastY = 0;
+    cropCanvas.addEventListener("pointerdown", (e) => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      cropCanvas.setPointerCapture(e.pointerId);
+    });
+    cropCanvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      cropState.panX += (e.clientX - lastX);
+      cropState.panY += (e.clientY - lastY);
+      lastX = e.clientX; lastY = e.clientY;
+      drawCropCanvas();
+    });
+    cropCanvas.addEventListener("pointerup", () => { dragging = false; });
+    cropCanvas.addEventListener("pointercancel", () => { dragging = false; });
+  }
+  const cropZoomEl = document.getElementById("cropZoom");
+  if (cropZoomEl) {
+    cropZoomEl.addEventListener("input", () => {
+      cropState.zoom = parseFloat(cropZoomEl.value) || 1;
+      const lbl = document.getElementById("cropZoomLbl");
+      if (lbl) lbl.textContent = cropState.zoom.toFixed(2) + "×";
+      drawCropCanvas();
+    });
+  }
+  const cropBrightEl = document.getElementById("cropBright");
+  if (cropBrightEl) {
+    cropBrightEl.addEventListener("input", () => {
+      cropState.bright = parseFloat(cropBrightEl.value) || 1;
+      const lbl = document.getElementById("cropBrightLbl");
+      if (lbl) lbl.textContent = Math.round(cropState.bright * 100) + "%";
+      drawCropCanvas();
+    });
+  }
+  const cropRotateBtn = document.getElementById("cropRotateBtn");
+  if (cropRotateBtn) {
+    cropRotateBtn.addEventListener("click", () => {
+      cropState.rot = (cropState.rot + 90) % 360;
+      drawCropCanvas();
+    });
+  }
+  const closeCropModal = () => { if (cropModal) cropModal.classList.remove("open"); };
+  const cropCloseBtn = document.getElementById("cropCloseBtn");
+  const cropCancelBtn = document.getElementById("cropCancelBtn");
+  if (cropCloseBtn) cropCloseBtn.addEventListener("click", closeCropModal);
+  if (cropCancelBtn) cropCancelBtn.addEventListener("click", closeCropModal);
+  const cropSaveBtn = document.getElementById("cropSaveBtn");
+  if (cropSaveBtn) {
+    cropSaveBtn.addEventListener("click", async () => {
+      if (cropTargetIdx < 0 || !stagedPetPhotos[cropTargetIdx] || !cropImgObj) return;
+      const out = document.createElement("canvas");
+      out.width = 800; out.height = 600;
+      const octx = out.getContext("2d");
+      octx.filter = `brightness(${cropState.bright})`;
+      octx.translate(400 + cropState.panX * (800 / 360), 300 + cropState.panY * (600 / 270));
+      octx.rotate((cropState.rot * Math.PI) / 180);
+      const swap = cropState.rot % 180 !== 0;
+      const iw = swap ? cropImgObj.height : cropImgObj.width;
+      const ih = swap ? cropImgObj.width : cropImgObj.height;
+      const baseScale = Math.max(800 / iw, 600 / ih) * cropState.zoom;
+      octx.drawImage(cropImgObj, (-cropImgObj.width * baseScale) / 2, (-cropImgObj.height * baseScale) / 2, cropImgObj.width * baseScale, cropImgObj.height * baseScale);
+      const croppedUrl = out.toDataURL("image/jpeg", 0.84);
+      const hash = FurForwardEngine.computeImageDHash ? await FurForwardEngine.computeImageDHash(croppedUrl) : null;
+      const coach = FurForwardEngine.analyzePhotoQuality ? await FurForwardEngine.analyzePhotoQuality(croppedUrl) : null;
+      stagedPetPhotos[cropTargetIdx] = { dataUrl: croppedUrl, hash, coach };
+      renderAdminPhotoStrip();
+      closeCropModal();
+      showToast("Cropped & enhanced pet photo ready!");
     });
   }
 
