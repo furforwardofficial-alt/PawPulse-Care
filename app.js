@@ -116,6 +116,17 @@
       try { openSosModal(); } catch (err) { console.error(err); }
     });
   }
+  const heroFreeHelpBtn = document.getElementById("heroFreeHelpBtn");
+  if (heroFreeHelpBtn) {
+    heroFreeHelpBtn.addEventListener("click", () => {
+      try {
+        goToTab("youth");
+        const el = document.getElementById("tab-youth");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        showToast("Help for FREE: rewrite a 30s bio, foster/volunteer, or share a pet!");
+      } catch (err) { console.error(err); }
+    });
+  }
   const themeBtn = document.getElementById("themeToggleBtn");
   const themeIcon = document.getElementById("themeToggleIcon");
   const applyTheme = (mode) => {
