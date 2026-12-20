@@ -72,6 +72,17 @@
       try { sharePetOrSite(null); } catch (err) { console.error(err); }
     });
   }
+  const impactWalletPill = document.getElementById("impactWallet");
+  if (impactWalletPill) {
+    impactWalletPill.style.cursor = "pointer";
+    impactWalletPill.title = "View your Impact & Donation History";
+    impactWalletPill.addEventListener("click", () => {
+      try {
+        renderDonorModal();
+        document.getElementById("donorModal").classList.add("open");
+      } catch (err) { console.error(err); }
+    });
+  }
   const themeBtn = document.getElementById("themeToggleBtn");
   const themeIcon = document.getElementById("themeToggleIcon");
   const applyTheme = (mode) => {
@@ -373,9 +384,9 @@
             <div class="u-sub" style="margin-top:3px;">Give <strong>any amount</strong> (from 1¢ up!) • Est. ${u.daysSaved} fewer waiting days.</div>
             ${p.needsStoryHelp ? `<div class="u-sub" style="margin-top:4px;">No spare cash? <button type="button" data-goto-youth="${p.id}" style="background:none;border:none;color:var(--brand-dark);font-weight:800;text-decoration:underline;cursor:pointer;font-size:0.75rem;padding:0;">Help for FREE — improve ${p.name}'s bio (30s) →</button></div>` : ""}
           </div>
-          <div class="card-actions" style="flex-wrap:nowrap;">
-            <button class="btn btn-brand" style="flex:1;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-adopt="${p.id}">🏡 Adopt Me</button>
-            <button class="btn ${tr.frozen ? "btn-done" : (done ? "btn-done" : "btn-primary")}" style="flex:1;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-fund="${p.id}" ${tr.frozen ? "disabled" : ""}>
+          <div class="card-actions">
+            <button class="btn btn-brand" style="flex:1 1 110px;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-adopt="${p.id}">🏡 Adopt Me</button>
+            <button class="btn ${tr.frozen ? "btn-done" : (done ? "btn-done" : "btn-primary")}" style="flex:1 1 110px;padding:9px 10px;font-size:0.82rem;white-space:nowrap;" data-fund="${p.id}" ${tr.frozen ? "disabled" : ""}>
               ${tr.frozen ? "⚠ Frozen" : (done ? "✓ Funded" : `💛 Fund (${fmt(u.costRM)}+)`)}
             </button>
             <button class="btn-share" data-share="${p.id}" title="Share ${p.name}'s direct link — raise funds for ${u.title} or help ${p.name} get adopted!" aria-label="Share ${p.name} for fundraising or adoption" style="padding:7px 9px;flex-shrink:0;">🔗</button>

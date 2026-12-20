@@ -636,7 +636,7 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
 .tier-3 { background: var(--brand-soft); color: var(--brand-dark); }
 .btn-report { background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 0.76rem; padding: 6px 10px; border-radius: 9px; cursor: pointer; font-weight: 600; }
 .btn-report:hover { border-color: var(--coral); color: var(--coral); }
-.card-actions { display: flex; gap: 8px; align-items: center; }
+.card-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 100%; }
 .tier-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .tier-step { padding: 8px; border-radius: 10px; border: 1px solid var(--border); font-size: 0.72rem; text-align: center; background: #fdfcfa; color: var(--muted); }
 .tier-step.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); font-weight: 700; }
