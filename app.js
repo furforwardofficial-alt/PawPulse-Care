@@ -2083,11 +2083,37 @@
       if (firstShelter) openReportModal(firstShelter.shelterId, firstShelter.name);
     } else if (/safe|escrow|trust|l0|l1|l2|l3|money|surakshit|सुरक्षित/.test(q)) {
       appendKopiMsg("<strong>Trust Scale (Higher = Safer!):</strong> 0/3 Unverified = 100% locked in escrow, 1/3 Basic = 20%, 2/3 Verified NGO = 50%, <strong>3/3 Audited = Highest Trust (85%)</strong>. 3 scam reports auto-freeze everything!", "bot");
+    } else if (/donor|user portal|my history|history|यूज़र|डोनर/.test(q)) {
+      appendKopiMsg("Opening your <strong>👤 Donor / User Portal</strong> so you can sign in and view your complete donation &amp; adoption history!", "bot");
+      try {
+        renderDonorModal();
+        document.getElementById("donorModal").classList.add("open");
+      } catch (err) { console.error(err); }
     } else if (/admin|login|password|forgot|register|add pet|paypal|stripe|लॉगिन|एडमिन/.test(q)) {
       appendKopiMsg("Opening <strong>🏥 Trust Portal</strong>! Shelter admins can sign in, register an NGO, connect Stripe/PayPal, and upload pet photos.", "bot");
       openTrustModal();
-    } else if (/currency|usd|inr|rupee|dollar|rm|myr|cny|eur|रुपय|डॉलर/.test(q)) {
-      appendKopiMsg(`Current display currency is <strong>${currentCurrency}</strong>. Switch anytime using the dropdown at the top-right (USD, INR, MYR, EUR, GBP, SGD, CNY) — every card & escrow cap updates instantly!`, "bot");
+    } else if (/theme|night|light|dark|थीम|नाइट/.test(q)) {
+      const tBtn = document.getElementById("themeToggleBtn");
+      if (tBtn) tBtn.click();
+      const nowNight = document.documentElement && document.documentElement.getAttribute("data-theme") === "night";
+      appendKopiMsg(`Switched to <strong>${nowNight ? "🌙 Peaceful Night" : "☀️ Calm Light"}</strong> mode!`, "bot");
+    } else if (/currency|usd|inr|rupee|dollar|rm|myr|cny|eur|gbp|sgd|रुपय|डॉलर/.test(q)) {
+      const cSel = document.getElementById("currencySelect");
+      const order = ["USD", "INR", "MYR", "EUR", "GBP", "SGD", "CNY"];
+      let nextCur = null;
+      if (/\binr\b|rupee|रुपय/.test(q)) nextCur = "INR";
+      else if (/\busd\b|dollar|डॉलर/.test(q)) nextCur = "USD";
+      else if (/\bmyr\b|\brm\b/.test(q)) nextCur = "MYR";
+      else if (/\beur\b/.test(q)) nextCur = "EUR";
+      else if (/\bgbp\b/.test(q)) nextCur = "GBP";
+      else if (/\bsgd\b/.test(q)) nextCur = "SGD";
+      else if (/\bcny\b/.test(q)) nextCur = "CNY";
+      else nextCur = order[(order.indexOf(currentCurrency) + 1) % order.length];
+      if (cSel && nextCur) {
+        cSel.value = nextCur;
+        cSel.dispatchEvent(new Event("change"));
+      }
+      appendKopiMsg(`Switched currency to <strong>${currentCurrency}</strong>! Every pet card, goal &amp; receipt updates instantly. (You can also type <em>INR</em>, <em>USD</em>, or <em>MYR</em>.)`, "bot");
     } else if (/cost|bundle|judge|sim|0\.00|price|fee/.test(q)) {
       appendKopiMsg("Server AI cost is <strong>$0.00 / 1,000 users</strong> because all ML runs right in your browser! Opening <strong>4. Judge Economics Simulator</strong>…", "bot");
       goToTab("sim");
