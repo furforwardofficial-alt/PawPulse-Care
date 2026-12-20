@@ -298,7 +298,11 @@
             <span class="gal-badge" data-gal-badge="${p.id}">1 / ${petPhotos.length}</span>
           ` : ""}
           <button type="button" class="gal-zoom-btn" data-zoom-pet="${p.id}" title="View full-size photo">🔍 Maximize</button>
-        </div>` : "";
+        </div>` : `
+        <div class="pet-gallery-box pet-gallery-empty">
+          <div class="pet-empty-art">${p.emoji || (p.species === "Dog" ? "🐕" : "🐈")}</div>
+          <div class="pet-empty-tag">🐾 ${p.species} • ${p.colorLabel || "Mixed"} • Awaiting Shelter Photo</div>
+        </div>`;
       const avatarHtml = petPhotos.length
         ? `<img src="${petPhotos[0]}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;cursor:zoom-in;" data-zoom-pet="${p.id}" />`
         : (p.emoji || (p.species === "Dog" ? "🐕" : "🐈"));
