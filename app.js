@@ -66,6 +66,22 @@
       } catch (err) { console.error(err); }
     });
   }
+  const themeBtn = document.getElementById("themeToggleBtn");
+  const applyTheme = (mode) => {
+    const isNight = mode === "night";
+    if (document.documentElement) {
+      document.documentElement.setAttribute("data-theme", isNight ? "night" : "light");
+    }
+    if (themeBtn) themeBtn.textContent = isNight ? "☀️ Light" : "🌙 Night";
+  };
+  applyTheme(localStorage.getItem("pawpulse_theme") || "light");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement && document.documentElement.getAttribute("data-theme") === "night" ? "light" : "night";
+      localStorage.setItem("pawpulse_theme", next);
+      applyTheme(next);
+    });
+  }
 
   // Hide "Preview Mode" pill from Donor View so real visitors only see a clean app
   const headerBadge = document.getElementById("dataModeBadge");
