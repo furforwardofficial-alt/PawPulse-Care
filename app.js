@@ -2102,24 +2102,47 @@
 
     const adBody = pet
       ? [
-          `★ *Meet ${pet.name}* (${pet.species} • ${pet.ageMonths}m) — Waiting at *${sh ? sh.name : "Verified Shelter"}* ♥`,
-          `"${pet.description}"`,
+          `🐾 *Meet ${pet.name}* (${pet.species} • ${pet.ageMonths}m) — Waiting at *${sh ? sh.name : "Verified Shelter"}* 💛`,
+          `“${pet.description}”`,
           ``,
-          `• 1 Warm Meal: *${fmt(pet.dailyCareRM / 2)}* | ${pu.title}: *${fmt(pu.costRM)}*`,
-          `✓ Adopt *${pet.name}* for FREE • 100% Escrow-Protected`,
+          `🍲 1 Warm Meal: *${fmt(pet.dailyCareRM / 2)}* | 🩺 ${pu.title}: *${fmt(pu.costRM)}*`,
+          `🏡 Adopt *${pet.name}* for FREE • 🔒 100% Escrow-Protected`,
           ``,
-          `→ Help or Adopt ${pet.name} now:`,
+          `👉 Help or Adopt ${pet.name} now:`,
           url
         ].join("\n")
       : [
-          `★ *PawPulse Care* — Every Heartbeat Deserves a Safe Way Home! ♥`,
+          `🌿 *PawPulse Care* — Every Heartbeat Deserves a Safe Way Home! 🐾`,
           ``,
-          `• Donate verified care starting from *${minGift}*`,
-          `• Apply to adopt rescued dogs & cats for *FREE*`,
-          `• Send an instant *Street Rescue SOS* to nearby shelters`,
-          `✓ 100% Escrow-Protected — every gift heals forgotten pets!`,
+          `💛 Donate verified care starting from *${minGift}*`,
+          `🏡 Apply to adopt rescued dogs & cats for *FREE*`,
+          `🚨 Send an instant *Street Rescue SOS* to nearby shelters`,
+          `🔒 100% Escrow-Protected — every gift directly heals forgotten pets!`,
           ``,
-          `→ Visit & help a pet today:`,
+          `👉 Visit & help a pet today:`,
+          url
+        ].join("\n");
+
+    const waSafeBody = pet
+      ? [
+          `*Meet ${pet.name}* (${pet.species}, ${pet.ageMonths}m) - Waiting at *${sh ? sh.name : "Verified Shelter"}*`,
+          `"${pet.description}"`,
+          ``,
+          `- 1 Warm Meal: *${fmt(pet.dailyCareRM / 2)}* | ${pu.title}: *${fmt(pu.costRM)}*`,
+          `- Adopt *${pet.name}* for FREE | 100% Escrow-Protected`,
+          ``,
+          `Help or Adopt ${pet.name} now:`,
+          url
+        ].join("\n")
+      : [
+          `*PawPulse Care* - Every Heartbeat Deserves a Safe Way Home!`,
+          ``,
+          `- Donate verified care starting from *${minGift}*`,
+          `- Apply to adopt rescued dogs & cats for *FREE*`,
+          `- Send an instant *Street Rescue SOS* to nearby shelters`,
+          `- 100% Escrow-Protected - every gift heals forgotten pets!`,
+          ``,
+          `Visit & help a pet today:`,
           url
         ].join("\n");
 
@@ -2138,7 +2161,7 @@
     const titleEl = document.getElementById("shareModalTitle");
     if (titleEl) titleEl.textContent = pet ? `📣 Share ${pet.name} & Split Care` : "📣 Share & Create Social Post";
     if (preview) preview.value = adBody;
-    if (waBtn) waBtn.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(adBody)}`;
+    if (waBtn) waBtn.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(waSafeBody)}`;
     const shortSocialText = pet
       ? `🐾 Meet ${pet.name} (${pet.species}) waiting at ${sh ? sh.name : "a verified shelter"}! Even ${fmt(pet.dailyCareRM / 2)} buys a warm meal, or adopt for FREE via 100% escrow-verified care 💛`
       : `🌿 PawPulse Care — Donate verified pet care from ${minGift}, adopt for FREE, or send a Street Rescue SOS! 100% escrow-protected 🐾`;
@@ -2157,6 +2180,21 @@
     shareDownloadImgBtn.addEventListener("click", () => {
       downloadSharePoster("pawpulse-care-ad.png");
       showToast("Saved 1080×1080 Ad Poster PNG! Ready for WhatsApp, Instagram & Facebook.");
+    });
+  }
+  const shareWaBtnEl = document.getElementById("shareWhatsappBtn");
+  if (shareWaBtnEl) {
+    shareWaBtnEl.addEventListener("click", async () => {
+      try {
+        const canvas = document.getElementById("sharePosterCanvas");
+        if (canvas && typeof canvas.toBlob === "function" && navigator.clipboard && typeof window.ClipboardItem === "function") {
+          const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+          if (blob) {
+            await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
+            showToast("Opening WhatsApp! Ad Poster image copied — press Ctrl+V to attach it.");
+          }
+        }
+      } catch (_) {}
     });
   }
   const shareIgBtn = document.getElementById("shareIgBtn");
