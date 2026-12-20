@@ -66,6 +66,12 @@
       } catch (err) { console.error(err); }
     });
   }
+  const earlyShareBtn = document.getElementById("shareSiteBtn");
+  if (earlyShareBtn) {
+    earlyShareBtn.addEventListener("click", () => {
+      try { sharePetOrSite(null); } catch (err) { console.error(err); }
+    });
+  }
   const themeBtn = document.getElementById("themeToggleBtn");
   const themeIcon = document.getElementById("themeToggleIcon");
   const applyTheme = (mode) => {
@@ -1949,7 +1955,7 @@
   function sharePetOrSite(pet) {
     const baseUrl = window.location.href.split("?")[0].split("#")[0];
     const url = pet ? `${baseUrl}?pet=${encodeURIComponent(pet.id)}` : baseUrl;
-    const pu = pet ? (pet.bestPaidUnlock || pet.bestUnlock) : null;
+    const pu = pet ? (pet.bestPaidUnlock || pet.bestUnlock || { title: "Care Fund", costRM: 10 }) : null;
     const sh = pet ? getShelter(pet.shelterId) : null;
     const minMap = { USD: "$0.01", INR: "₹1", MYR: "RM 0.05", EUR: "€0.01", GBP: "£0.01", SGD: "S$0.01", CNY: "¥0.10" };
     const minGift = minMap[currentCurrency] || fmt(0.05);
@@ -2018,9 +2024,6 @@
       } catch (_) {}
     });
   }
-
-  const shareSiteBtn = document.getElementById("shareSiteBtn");
-  if (shareSiteBtn) shareSiteBtn.addEventListener("click", () => sharePetOrSite(null));
 
   const orgAdminBtn = document.getElementById("orgAdminBtn");
   if (orgAdminBtn) {
