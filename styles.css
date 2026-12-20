@@ -1319,7 +1319,7 @@ tr.highlight td { background: var(--brand-soft); font-weight: 700; color: var(--
 
 @media (max-width: 640px) {
   .container { padding: 14px 12px 110px; }
-  .topbar { position: static; }
+  .topbar { position: relative; }
   .topbar-inner { padding: 10px 12px; gap: 8px; }
   .badges { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .header-auth-pair {
