@@ -2218,7 +2218,9 @@
           const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
           if (blob) {
             await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
-            showToast("Opening WhatsApp! Ad Poster image copied — press Ctrl+V to attach it.");
+            const tip = document.getElementById("shareTipBox");
+            if (tip) tip.innerHTML = "✅ <strong>Ad Poster copied!</strong> Just press <strong>Ctrl+V</strong> (or Paste) in WhatsApp to attach the photo.";
+            showToast("Opening WhatsApp! Ad Poster copied — press Ctrl+V to attach.");
           }
         }
       } catch (_) {}
