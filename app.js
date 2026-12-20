@@ -1534,20 +1534,27 @@
     }
 
     // 2. Intent routing (English + Hindi/Marathi keywords!)
-    if (/about|what is|info|information|pawpulse|furforward|site|mission|purpose|how it works|adopt|kya hai|क्या है|माहिती|बद्दल/.test(q)) {
+    if (/about|what is|info|information|pawpulse|furforward|site|mission|purpose|how it works|kya hai|क्या है|माहिती|बद्दल/.test(q)) {
+      const minMap = { USD: "$0.01", INR: "₹1", MYR: "RM 0.05", EUR: "€0.01", GBP: "£0.01", SGD: "S$0.01", CNY: "¥0.10" };
+      const minGift = minMap[currentCurrency] || fmt(0.05);
       appendKopiMsg(
         `<strong>About PawPulse Care 🐾</strong><br/>` +
-        `An AI-powered fundraising, emergency rescue &amp; adoption platform built for <strong>PetFinder.my — AI Fur Good</strong>.<br/>` +
-        `• <strong>What it does:</strong> Helps shelters fund food, vaccines, sterilization &amp; care — and highlights high-impact unlocks that help pets get <strong>adopted faster</strong>.<br/>` +
-        `• <strong>For everyone:</strong> Donate from 1¢, send a <strong>🚨 Rescue SOS</strong> for an injured stray, or spend 30s rewriting a pet bio for <strong>FREE</strong> (youth loop).<br/>` +
-        `• <strong>For shelters/NGOs:</strong> Sign in at <em>🏥 Trust Portal</em> to upload branding, hotline &amp; pets, connect <strong>Stripe</strong> &amp; <strong>PayPal</strong> at <strong>$0/mo</strong> running cost.<br/>` +
-        `• <strong>Anti-scam shield:</strong> Higher Trust score (<strong>3/3 = Highest</strong>) unlocks safer payouts; <strong>0/3 = 100% locked</strong> in escrow, and 3 scam reports <strong>auto-freeze</strong> payouts.`,
+        `An AI-powered fundraising, emergency rescue &amp; adoption platform for shelter dogs &amp; cats.<br/>` +
+        `• <strong>Donate Care:</strong> Start from <strong>${minGift}</strong> — fund meals, vaccines, or full safe stays.<br/>` +
+        `• <strong>Adopt Free / Rescue SOS:</strong> Apply to adopt for <strong>FREE</strong> or send an instant <strong>🚨 Street Rescue SOS</strong>.<br/>` +
+        `• <strong>Escrow Shield:</strong> Verified NGOs (3/3 = Highest Trust) unlock payouts; 0/3 stays 100% locked in escrow.`,
         "bot"
       );
+    } else if (/share|whatsapp|instagram|facebook|post|promote|प्रचार|शेयर/.test(q)) {
+      appendKopiMsg("Opening the <strong>📣 Share &amp; Create Social Post</strong> studio with your 1080×1080 Ad Poster &amp; caption!", "bot");
+      sharePetOrSite(null);
+    } else if (/adopt|गोद|family|home/.test(q)) {
+      appendKopiMsg("Every pet on PawPulse Care can be adopted for <strong>FREE</strong>! Tap <strong>🏡 Adopt Me</strong> on any pet card to send your application directly to the verified shelter.", "bot");
+      goToTab("hub");
     } else if (/sos|accident|injur|road|street|emergency|ambulance|अपघात|जखमी/.test(q)) {
       appendKopiMsg("Found an injured or sick stray? Opening the <strong>🚨 Emergency Street-Rescue SOS</strong> form so you can share GPS &amp; photo straight to a shelter!", "bot");
       openSosModal();
-    } else if (/urgent|longest|wait|help me|senior|old|injured|black|dog|cat|pet/.test(q) && !/add|new/.test(q)) {
+    } else if (/urgent|longest|wait|help me|senior|old|injured|black|dog|cat|pet|donate|मदद|दान/.test(q) && !/add|new/.test(q)) {
       const mostUrgent = [...scoredPets].sort((a, b) => b.longStayProb - a.longStayProb)[0];
       appendKopiMsg(`<strong>${mostUrgent.name}</strong> needs help most urgently (~${mostUrgent.expectedDays}d predicted wait). Opening safe escrow options!`, "bot");
       goToTab("hub");
@@ -1562,8 +1569,8 @@
     } else if (/safe|escrow|trust|l0|l1|l2|l3|money|surakshit|सुरक्षित/.test(q)) {
       appendKopiMsg("<strong>Trust Scale (Higher = Safer!):</strong> 0/3 Unverified = 100% locked in escrow, 1/3 Basic = 20%, 2/3 Verified NGO = 50%, <strong>3/3 Audited = Highest Trust (85%)</strong>. 3 scam reports auto-freeze everything!", "bot");
     } else if (/admin|login|password|forgot|register|add pet|paypal|stripe|लॉगिन|एडमिन/.test(q)) {
-      appendKopiMsg("Opening <strong>🏥 Trust Portal</strong>! Demo judge login: <code>admin@selangor-rescue.example</code> / <code>FurForward2026!</code> — connect Stripe & PayPal IDs, hotline number, logo, and add Dogs/Cats live.", "bot");
-      goToTab("trust");
+      appendKopiMsg("Opening <strong>🏥 Trust Portal</strong>! Shelter admins can sign in, register an NGO, connect Stripe/PayPal, and upload pet photos.", "bot");
+      openTrustModal();
     } else if (/currency|usd|inr|rupee|dollar|rm|myr|cny|eur|रुपय|डॉलर/.test(q)) {
       appendKopiMsg(`Current display currency is <strong>${currentCurrency}</strong>. Switch anytime using the dropdown at the top-right (USD, INR, MYR, EUR, GBP, SGD, CNY) — every card & escrow cap updates instantly!`, "bot");
     } else if (/cost|bundle|judge|sim|0\.00|price|fee/.test(q)) {

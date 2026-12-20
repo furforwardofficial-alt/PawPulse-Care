@@ -14,6 +14,7 @@
   <meta property="og:image:width" content="1024" />
   <meta property="og:image:height" content="1024" />
   <meta name="twitter:card" content="summary_large_image" />
+  <script>try{if(localStorage.getItem("pawpulse_theme")==="night")document.documentElement.setAttribute("data-theme","night");}catch(_){}</script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -35,7 +36,7 @@
         </select>
         <button type="button" class="pill pill-green" id="viewModeToggle" style="border:none;cursor:pointer;" title="Switch homepage stats between Donor View and Judge Tech View">View: Donor (Switch to Judge Tech)</button>
         <span class="pill pill-gold" id="impactWallet">Impact Unlocked: $0.00 (0 days)</span>
-        <span class="pill pill-coral" id="dataModeBadge">Loading…</span>
+        <span class="pill pill-coral" id="dataModeBadge" style="display:none;">Loading…</span>
         <div class="header-auth-pair">
           <button type="button" class="icon-circle-wrap" id="themeToggleBtn" aria-label="Toggle Night / Light Mode" title="Toggle Night / Light Mode">
             <span class="avatar-auth-btn" id="themeToggleIcon">🌙</span>
@@ -968,6 +969,7 @@
       <button type="button" data-kcmd="urgent">🐶 Most Urgent Pet</button>
       <button type="button" data-kcmd="free">💛 Help for Free</button>
       <button type="button" data-kcmd="safe">🔒 Is Money Safe?</button>
+      <button type="button" data-kcmd="share">📣 Share &amp; Post</button>
       <button type="button" data-kcmd="report">🚩 Report Scam / Bug</button>
       <button type="button" data-kcmd="admin">🏥 Trust Portal</button>
     </div>
@@ -985,7 +987,7 @@
     <div style="position:relative;">
       <button type="button" class="mascot-close" id="mascotClose" aria-label="Hide beagle puppy" title="Hide">×</button>
       <button type="button" class="mascot-btn beagle-btn" id="mascotBtn" aria-label="Tap puppy to open Kopi AI Helper">
-        <video class="mascot-video" autoplay loop muted playsinline preload="metadata" poster="assets/beagle_puppy.png" aria-hidden="true">
+        <video class="mascot-video" autoplay loop muted playsinline preload="auto" poster="assets/mascot_dog_poster.png" aria-hidden="true">
           <source src="assets/mascot_dog.webm" type="video/webm" />
         </video>
       </button>
