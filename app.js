@@ -3352,12 +3352,20 @@
 
   // Privacy-First Gamification & Kindness Leaderboard (supports Anonymous Mode)
   const PAW_PTS_KEY = "pawpulse_points_v1";
+  const PAW_ANON_KEY = "pawpulse_stay_anon_v1";
   const LB_KEY = "pawpulse_leaderboard_v1";
-  let myProfilePts = { id: "U-" + Math.random().toString(36).slice(2, 7).toUpperCase(), name: "Kind Helper", anon: false, points: 0 };
+  let myProfilePts = { id: "U-" + Math.random().toString(36).slice(2, 7).toUpperCase(), name: "", anon: false, points: 0 };
   try {
     const savedPts = JSON.parse(localStorage.getItem(PAW_PTS_KEY) || "null");
     if (savedPts && typeof savedPts === "object") myProfilePts = { ...myProfilePts, ...savedPts };
   } catch (_) {}
+  try {
+    const savedAnon = localStorage.getItem(PAW_ANON_KEY);
+    if (savedAnon === "1") myProfilePts.anon = true;
+    else if (savedAnon === "0") myProfilePts.anon = false;
+  } catch (_) {}
+  if (!myProfilePts.name) myProfilePts.name = `Kind Guest #${myProfilePts.id.slice(-4)}`;
+  try { localStorage.setItem(PAW_PTS_KEY, JSON.stringify(myProfilePts)); } catch (_) {}
 
   let leaderboardEntries = [
     { id: "SEED-1", name: "Aarav M.", points: 420, badge: "Rescue Legend" },
@@ -3400,12 +3408,14 @@
   function saveLeaderboardEntry() {
     const donorObj = (typeof currentDonor !== "undefined" && currentDonor) ? currentDonor : null;
     if (donorObj && donorObj.name) myProfilePts.name = donorObj.name;
-    const publicName = myProfilePts.anon ? "🕶️ Anonymous Guardian" : (myProfilePts.name || "Kind Helper");
+    else if (!myProfilePts.name) myProfilePts.name = `Kind Guest #${myProfilePts.id.slice(-4)}`;
+    const publicName = myProfilePts.anon ? "🕶️ Anonymous Guardian" : myProfilePts.name;
     const entry = { id: myProfilePts.id, name: publicName, points: myProfilePts.points, badge: getKindnessBadge(myProfilePts.points) };
     const idx = leaderboardEntries.findIndex((x) => x.id === myProfilePts.id);
     if (idx >= 0) leaderboardEntries[idx] = entry;
     else leaderboardEntries.push(entry);
     try { localStorage.setItem(PAW_PTS_KEY, JSON.stringify(myProfilePts)); } catch (_) {}
+    try { localStorage.setItem(PAW_ANON_KEY, myProfilePts.anon ? "1" : "0"); } catch (_) {}
     try { localStorage.setItem(LB_KEY, JSON.stringify(leaderboardEntries)); } catch (_) {}
     cloudUpsert("lb:" + entry.id, "leaderboard", entry);
     renderLeaderboard();
@@ -3419,10 +3429,12 @@
 
   const lbAnonEl = document.getElementById("lbAnonToggle");
   if (lbAnonEl) {
+    lbAnonEl.checked = !!myProfilePts.anon;
     lbAnonEl.addEventListener("change", () => {
       myProfilePts.anon = !!lbAnonEl.checked;
+      try { localStorage.setItem(PAW_ANON_KEY, myProfilePts.anon ? "1" : "0"); } catch (_) {}
       saveLeaderboardEntry();
-      showToast(myProfilePts.anon ? "🕶️ Anonymous Mode ON — your name is hidden on the leaderboard!" : "Your name is now visible on the Kindness Leaderboard.");
+      showToast(myProfilePts.anon ? "🕶️ Anonymous Mode SAVED — your name stays hidden across refreshes!" : "Your name is now visible on the Kindness Leaderboard.");
     });
   }
   const navLbBtn = document.getElementById("navLeaderboardBtn");
@@ -3497,9 +3509,13 @@
           if (ad && ad.id && !existingIds.has(ad.id)) { adoptions.push(ad); changed = true; }
         }
       } else if (row.kind === "leaderboard" && row.payload && row.payload.id) {
-        const idx = leaderboardEntries.findIndex((x) => x.id === row.payload.id);
-        if (idx >= 0) leaderboardEntries[idx] = row.payload;
-        else leaderboardEntries.push(row.payload);
+        const incEntry = { ...row.payload };
+        if (incEntry.id === myProfilePts.id && myProfilePts.anon) {
+          incEntry.name = "🕶️ Anonymous Guardian";
+        }
+        const idx = leaderboardEntries.findIndex((x) => x.id === incEntry.id);
+        if (idx >= 0) leaderboardEntries[idx] = incEntry;
+        else leaderboardEntries.push(incEntry);
         try { localStorage.setItem(LB_KEY, JSON.stringify(leaderboardEntries)); } catch (_) {}
         renderLeaderboard();
       }
