@@ -260,7 +260,7 @@
       <button class="tab-btn" data-tab="youth">3. Help Free &amp; Social Kit</button>
       <button class="tab-btn" data-tab="shelters">4. Trusted Shelters</button>
       <button class="tab-btn" data-tab="sim">5. Judge Economics Simulator</button>
-      <button type="button" class="tab-btn" id="openLeaderboardTabBtn">🏆 Leaderboard</button>
+      <button type="button" class="tab-btn" data-tab="leaderboard" id="openLeaderboardTabBtn">🏆 Leaderboard</button>
       <button type="button" class="btn btn-sos-soft" id="openSosBtn">🚨 Rescue SOS</button>
     </nav>
 
@@ -437,23 +437,6 @@
           </div>
         </div>
       </div>
-
-      <div class="card" id="leaderboardCard" style="margin-top:18px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-          <div>
-            <h3 style="margin:0;">🏆 Kindness &amp; Impact Leaderboard</h3>
-            <p style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Earn PawPoints by donating, adopting, sharing profiles, fostering, or rewriting bios! Prefer privacy? Stay anonymous anytime.</p>
-          </div>
-          <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;cursor:pointer;background:var(--surface-alt);padding:6px 11px;border-radius:999px;border:1px solid var(--border);">
-            <input type="checkbox" id="lbAnonToggle" style="width:auto;margin:0;" />
-            <span>🕶️ Stay Anonymous (Hide Name)</span>
-          </label>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
-          <span class="pill pill-gold" id="myPawPointsBadge">🐾 Your PawPoints: 0 pts (Kind Starter)</span>
-        </div>
-        <div id="leaderboardList" style="display:grid;gap:8px;"></div>
-      </div>
     </section>
 
     <!-- TAB 4: PUBLIC TRUSTED SHELTERS & TRANSPARENCY DIRECTORY -->
@@ -572,12 +555,44 @@
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="card" id="leaderboardCard" style="margin-top:18px;">
+    <!-- TAB 6: GAMIFICATION, MINI-GAME & PRIVACY-FIRST KINDNESS LEADERBOARD -->
+    <section class="panel" id="tab-leaderboard">
+      <div class="section-head">
+        <div>
+          <h2>Kindness Quests, Mini-Game &amp; Leaderboard</h2>
+          <p>Play the daily treat challenge, complete kindness quests to unlock badges, and climb the community leaderboard — with 1-click Anonymous Privacy Mode.</p>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-bottom:18px;">
+        <div class="card">
+          <h3 style="margin:0 0 6px;">🎮 Treat &amp; Cheer Mini-Game</h3>
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">Tap the button below to toss a healthy virtual treat &amp; spread warmth! Complete 5 taps to claim your <strong>+25 PawPoints</strong> daily bonus.</p>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-brand" id="miniGameFeedBtn" style="padding:11px 18px;">🦴 Give Treat to Kopi (<span id="miniGameCount">0</span>/5)</button>
+            <span class="pill pill-green" id="miniGameStatus">Tap 5 times to unlock +25 pts!</span>
+          </div>
+          <div class="meter" style="margin-top:12px;"><span id="miniGameBar" style="width:0%;background:var(--brand);"></span></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px;">🎯 How You Earn PawPoints</h3>
+          <div style="display:grid;gap:6px;font-size:0.82rem;">
+            <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--surface-alt);"><span>💛 Donate Care (any amount)</span><strong>+25 to 250 pts</strong></div>
+            <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--surface-alt);"><span>🏡 Apply to Adopt a Pet</span><strong>+100 pts</strong></div>
+            <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--surface-alt);"><span>🤝 Foster / Volunteer / Bio Rewrite</span><strong>+30 to 40 pts</strong></div>
+            <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--surface-alt);"><span>🔗 Share Ad Poster / 🚨 Rescue SOS</span><strong>+15 to 35 pts</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="leaderboardCard">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
-            <h3 style="margin:0;">🏆 Kindness &amp; Impact Leaderboard</h3>
-            <p style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Earn PawPoints by donating, adopting, sharing profiles, fostering, or rewriting bios! Prefer privacy? Stay anonymous anytime.</p>
+            <h3 style="margin:0;">🏆 Community Kindness Leaderboard</h3>
+            <p style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Top verified helpers across the globe. Prefer privacy? Stay anonymous anytime — your points still count.</p>
           </div>
           <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;cursor:pointer;background:var(--surface-alt);padding:6px 11px;border-radius:999px;border:1px solid var(--border);">
             <input type="checkbox" id="lbAnonToggle" style="width:auto;margin:0;" />
@@ -1173,7 +1188,7 @@
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
         <a id="shareWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-brand" style="text-decoration:none;text-align:center;">💬 WhatsApp</a>
-        <button type="button" id="shareIgBtn" class="btn btn-soft">📸 Instagram Post</button>
+        <button type="button" id="shareIgBtn" class="btn btn-soft">📸 Instagram</button>
         <a id="shareFbBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">📘 Facebook</a>
         <a id="shareLiBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">💼 LinkedIn</a>
         <a id="shareTgBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft" style="text-decoration:none;text-align:center;">✈️ Telegram</a>
@@ -1234,6 +1249,6 @@
   <script src="payments.js"></script>
   <script src="auth.js"></script>
   <script src="cloud.js?v=20261221i"></script>
-  <script src="app.js?v=20261221l"></script>
+  <script src="app.js?v=20261221m"></script>
 </body>
 </html>

@@ -2331,10 +2331,8 @@
     } else if (/safe|escrow|trust|l0|l1|l2|l3|money|surakshit|सुरक्षित/.test(q)) {
       appendKopiMsg("<strong>Trust &amp; Anti-Fraud Shield:</strong> Fake/unregistered accounts stay at <strong>0/3 (100% Escrow Locked)</strong> so they cannot withdraw funds. Verified NGOs (2/3–3/3) cannot be auto-frozen by 1–3 troll clicks — disputes go to <strong>Independent Audit</strong> while donor funds stay safely held in escrow!", "bot");
     } else if (/game|leaderboard|points|badge|rank|लीडरबोर्ड|गेम/.test(q)) {
-      appendKopiMsg("Earn <strong>🐾 PawPoints</strong> &amp; badges by donating, adopting, sharing, fostering, or rewriting bios — with an <strong>🕶️ Anonymous Mode</strong> toggle! Opening Tab 3 Leaderboard…", "bot");
-      goToTab("youth");
-      const lb = document.getElementById("leaderboardCard");
-      if (lb) lb.scrollIntoView({ behavior: "smooth", block: "start" });
+      appendKopiMsg("Earn <strong>🐾 PawPoints</strong> &amp; badges in our Kindness Mini-Game &amp; Leaderboard (with <strong>🕶️ Anonymous Mode</strong>)! Opening Leaderboard tab…", "bot");
+      goToTab("leaderboard");
     } else if (/lost|missing|find pet|गुम|खोया/.test(q)) {
       appendKopiMsg("Lost your dog or cat? Opening <strong>🔍 Lost Pet Photo Matcher</strong> — upload a photo to scan all listed shelter pets!", "bot");
       goToTab("twin");
@@ -3431,17 +3429,40 @@
   if (navLbBtn) {
     navLbBtn.addEventListener("click", () => {
       closeNavMenu();
-      goToTab("youth");
-      const lb = document.getElementById("leaderboardCard");
-      if (lb) lb.scrollIntoView({ behavior: "smooth", block: "start" });
+      goToTab("leaderboard");
     });
   }
   const openLbTabBtn = document.getElementById("openLeaderboardTabBtn");
   if (openLbTabBtn) {
     openLbTabBtn.addEventListener("click", () => {
-      goToTab("youth");
-      const lb = document.getElementById("leaderboardCard");
-      if (lb) lb.scrollIntoView({ behavior: "smooth", block: "start" });
+      goToTab("leaderboard");
+    });
+  }
+  let miniGameTaps = 0;
+  let miniGameClaimed = false;
+  const miniFeedBtn = document.getElementById("miniGameFeedBtn");
+  if (miniFeedBtn) {
+    miniFeedBtn.addEventListener("click", () => {
+      if (miniGameClaimed) {
+        launchHeartBurst();
+        celebrateMascot("Woof! You already claimed today's +25 treat bonus! 💛");
+        return;
+      }
+      miniGameTaps = Math.min(5, miniGameTaps + 1);
+      const cntEl = document.getElementById("miniGameCount");
+      const barEl = document.getElementById("miniGameBar");
+      const stEl = document.getElementById("miniGameStatus");
+      if (cntEl) cntEl.textContent = String(miniGameTaps);
+      if (barEl) barEl.style.width = `${(miniGameTaps / 5) * 100}%`;
+      if (miniGameTaps >= 5) {
+        miniGameClaimed = true;
+        if (stEl) stEl.textContent = "✅ +25 PawPoints Claimed!";
+        awardPawPoints(25, "Treat & Cheer Mini-Game");
+        launchHeartBurst();
+        celebrateMascot("Yay! Treats received! +25 PawPoints added! 🦴💛");
+      } else {
+        if (stEl) stEl.textContent = `${5 - miniGameTaps} more taps for +25 pts!`;
+      }
     });
   }
   renderLeaderboard();
