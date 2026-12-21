@@ -3436,94 +3436,15 @@
       if (lb) lb.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
+  const openLbTabBtn = document.getElementById("openLeaderboardTabBtn");
+  if (openLbTabBtn) {
+    openLbTabBtn.addEventListener("click", () => {
+      goToTab("youth");
+      const lb = document.getElementById("leaderboardCard");
+      if (lb) lb.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
   renderLeaderboard();
-
-  // Global Multi-Language Switcher (8 languages, 0 API cost, CSP-safe)
-  const I18N = {
-    en: {
-      heroTitle: "🌿 Every Heartbeat Deserves a Safe Way Home.",
-      sosBtn: "🚨 Found an Injured Pet? Send Rescue SOS",
-      freeBtn: "💛 Help for FREE (No Money)",
-      tabs: { hub: "1. Rescue Unlock Hub", twin: "2. Find Lost Pet & Twin", youth: "3. Help Free & Social Kit", shelters: "4. Trusted Shelters", sim: "5. Judge Economics Simulator" },
-      sosTab: "🚨 Rescue SOS",
-    },
-    hi: {
-      heroTitle: "🌿 हर धड़कन को सुरक्षित घर पाने का हक है।",
-      sosBtn: "🚨 घायल जानवर मिला? Rescue SOS भेजें",
-      freeBtn: "💛 बिना पैसे मदद करें (Free)",
-      tabs: { hub: "1. रेस्क्यू हब", twin: "2. खोया पेट खोजें", youth: "3. फ्री मदद & सोशल किट", shelters: "4. विश्वसनीय शेल्टर्स", sim: "5. इकोनॉमिक्स सिम्युलेटर" },
-      sosTab: "🚨 रेस्क्यू SOS",
-    },
-    mr: {
-      heroTitle: "🌿 प्रत्येक जीवाला सुरक्षित घर मिळण्याचा हक्क आहे.",
-      sosBtn: "🚨 जखमी प्राणी दिसला? Rescue SOS पाठवा",
-      freeBtn: "💛 पैशांशिवाय मदत करा (Free)",
-      tabs: { hub: "1. रेस्क्यू हब", twin: "2. हरवलेला प्राणी शोधा", youth: "3. मोफत मदत & सोशल किट", shelters: "4. विश्वसनीय शेल्टर्स", sim: "5. इकॉनॉमिक्स सिम्युलेटर" },
-      sosTab: "🚨 रेस्क्यू SOS",
-    },
-    ms: {
-      heroTitle: "🌿 Setiap Degupan Jantung Berhak Pulang Dengan Selamat.",
-      sosBtn: "🚨 Jumpa Haiwan Cedera? Hantar SOS",
-      freeBtn: "💛 Bantu Percuma (Tanpa Wang)",
-      tabs: { hub: "1. Hab Penyelamat", twin: "2. Cari Haiwan Hilang", youth: "3. Bantu Percuma & Sosial", shelters: "4. Pusat Perlindungan", sim: "5. Simulator Ekonomi" },
-      sosTab: "🚨 Rescue SOS",
-    },
-    zh: {
-      heroTitle: "🌿 每一个生命都值得拥有温暖安全的家。",
-      sosBtn: "🚨 发现受伤流浪动物？发送救援 SOS",
-      freeBtn: "💛 免费助力（无需捐款）",
-      tabs: { hub: "1. 救助解锁中心", twin: "2. 寻找走失宠物", youth: "3. 免费助力与社交工具", shelters: "4. 认证收容所", sim: "5. 经济模拟器" },
-      sosTab: "🚨 紧急救援 SOS",
-    },
-    es: {
-      heroTitle: "🌿 Cada Latido Merece un Camino Seguro a Casa.",
-      sosBtn: "🚨 ¿Mascota Herida? Enviar SOS",
-      freeBtn: "💛 Ayudar Gratis (Sin Dinero)",
-      tabs: { hub: "1. Centro de Rescate", twin: "2. Buscar Mascota Perdida", youth: "3. Ayuda Gratis y Redes", shelters: "4. Refugios Verificados", sim: "5. Simulador Económico" },
-      sosTab: "🚨 Rescate SOS",
-    },
-    fr: {
-      heroTitle: "🌿 Chaque Battement de Cœur Mérite un Foyer Sûr.",
-      sosBtn: "🚨 Animal Blessé ? Envoyer un SOS",
-      freeBtn: "💛 Aider Gratuitement",
-      tabs: { hub: "1. Centre de Sauvetage", twin: "2. Animal Perdu & Jumeau", youth: "3. Aide Gratuite & Social", shelters: "4. Refuges Vérifiés", sim: "5. Simulateur Économique" },
-      sosTab: "🚨 Rescue SOS",
-    },
-    ar: {
-      heroTitle: "🌿 كل نبض يستحق طريقاً آمناً إلى المنزل.",
-      sosBtn: "🚨 وجدت حيواناً مصاباً؟ أرسل نداء SOS",
-      freeBtn: "💛 ساعد مجاناً (بدون مال)",
-      tabs: { hub: "1. مركز الإنقاذ", twin: "2. البحث عن حيوان مفقود", youth: "3. مساعدة مجانية", shelters: "4. ملاجئ موثوقة", sim: "5. محاكي الاقتصاد" },
-      sosTab: "🚨 طوارئ SOS",
-    },
-  };
-  function applyLanguage(lang) {
-    const t = I18N[lang] || I18N.en;
-    const ht = document.getElementById("heroTitle");
-    const sb = document.getElementById("heroSosBtn");
-    const fb = document.getElementById("heroFreeHelpBtn");
-    const os = document.getElementById("openSosBtn");
-    if (ht) ht.textContent = t.heroTitle;
-    if (sb) sb.textContent = t.sosBtn;
-    if (fb) fb.textContent = t.freeBtn;
-    if (os) os.textContent = t.sosTab;
-    document.querySelectorAll(".tab-btn[data-tab]").forEach((b) => {
-      if (t.tabs[b.dataset.tab]) b.textContent = t.tabs[b.dataset.tab];
-    });
-    if (document.documentElement) document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  }
-  const langSelect = document.getElementById("langSelect");
-  const savedLang = (() => { try { return localStorage.getItem("pawpulse_lang_v1") || "en"; } catch (_) { return "en"; } })();
-  if (langSelect) {
-    langSelect.value = savedLang;
-    applyLanguage(savedLang);
-    langSelect.addEventListener("change", () => {
-      const l = langSelect.value || "en";
-      try { localStorage.setItem("pawpulse_lang_v1", l); } catch (_) {}
-      applyLanguage(l);
-      showToast(`Language switched to ${langSelect.options[langSelect.selectedIndex].text}`);
-    });
-  }
 
   // Real-time Supabase Cloud Sync (pulls live pets, shelters, raised goals, bills & adoptions across all devices)
   async function syncFromCloud() {
