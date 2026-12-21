@@ -14,8 +14,10 @@
   <meta property="og:image:width" content="1024" />
   <meta property="og:image:height" content="1024" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://bslnayszropokkbrsfth.supabase.co; font-src 'self' data:;" />
   <script>try{if(localStorage.getItem("pawpulse_theme")==="night")document.documentElement.setAttribute("data-theme","night");}catch(_){}</script>
-  <link rel="stylesheet" href="styles.css?v=20261221h" />
+  <link rel="stylesheet" href="styles.css?v=20261221k" />
 </head>
 <body>
   <header class="topbar">
@@ -26,6 +28,16 @@
       </div>
       <div class="topbar-right">
         <span class="pill pill-coral" id="dataModeBadge" style="display:none;">Loading…</span>
+        <select id="langSelect" aria-label="Choose language" title="Change Language" style="width:auto;padding:7px 11px;font-size:0.78rem;font-weight:700;border-radius:999px;border:1.5px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;">
+          <option value="en" selected>🌐 EN</option>
+          <option value="hi">🇮🇳 हिन्दी</option>
+          <option value="mr">🇮🇳 मराठी</option>
+          <option value="ms">🇲🇾 Melayu</option>
+          <option value="zh">🇨🇳 中文</option>
+          <option value="es">🇪🇸 Español</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="ar">🇦🇪 العربية</option>
+        </select>
         <button type="button" class="icon-circle-wrap" id="navMenuBtn" aria-label="Open menu: Theme, Share, Donor, Trust Portal & Currency" aria-expanded="false" title="Menu: Theme, Share, Donor, Trust Portal & Currency">
           <span class="hamburger-circle-btn"><span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span></span>
           <span class="icon-caption">Menu</span>
@@ -62,9 +74,18 @@
             <option value="GBP">🇬🇧 GBP (£)</option>
             <option value="SGD">🇸🇬 SGD (S$)</option>
             <option value="CNY">🇨🇳 CNY (¥)</option>
+            <option value="AUD">🇦🇺 AUD (A$)</option>
+            <option value="CAD">🇨🇦 CAD (C$)</option>
+            <option value="JPY">🇯🇵 JPY (¥)</option>
+            <option value="AED">🇦🇪 AED</option>
+            <option value="THB">🇹🇭 THB (฿)</option>
+            <option value="PHP">🇵🇭 PHP (₱)</option>
+            <option value="IDR">🇮🇩 IDR (Rp)</option>
+            <option value="KRW">🇰🇷 KRW (₩)</option>
           </select>
         </div>
         <button type="button" class="pill pill-green" id="viewModeToggle" style="border:none;cursor:pointer;width:100%;text-align:center;padding:8px 12px;" title="Switch homepage stats between Donor View and Judge Tech View">View: Donor (Switch to Judge Tech)</button>
+        <button type="button" class="pill pill-gold" id="navLeaderboardBtn" style="border:none;cursor:pointer;width:100%;text-align:center;padding:8px 12px;" title="Open Kindness & Impact Leaderboard">🏆 Kindness Leaderboard</button>
         <span class="pill pill-gold" id="impactWallet" style="width:100%;text-align:center;padding:8px 12px;display:block;">Impact Unlocked: $0.00 (0 days)</span>
       </div>
     </div>
@@ -425,6 +446,23 @@
           </div>
         </div>
       </div>
+
+      <div class="card" id="leaderboardCard" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;">🏆 Kindness &amp; Impact Leaderboard</h3>
+            <p style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Earn PawPoints by donating, adopting, sharing profiles, fostering, or rewriting bios! Prefer privacy? Stay anonymous anytime.</p>
+          </div>
+          <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;cursor:pointer;background:var(--surface-alt);padding:6px 11px;border-radius:999px;border:1px solid var(--border);">
+            <input type="checkbox" id="lbAnonToggle" style="width:auto;margin:0;" />
+            <span>🕶️ Stay Anonymous (Hide Name)</span>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
+          <span class="pill pill-gold" id="myPawPointsBadge">🐾 Your PawPoints: 0 pts (Kind Starter)</span>
+        </div>
+        <div id="leaderboardList" style="display:grid;gap:8px;"></div>
+      </div>
     </section>
 
     <!-- TAB 4: PUBLIC TRUSTED SHELTERS & TRANSPARENCY DIRECTORY -->
@@ -542,6 +580,23 @@
             </table>
           </div>
         </div>
+      </div>
+
+      <div class="card" id="leaderboardCard" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;">🏆 Kindness &amp; Impact Leaderboard</h3>
+            <p style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Earn PawPoints by donating, adopting, sharing profiles, fostering, or rewriting bios! Prefer privacy? Stay anonymous anytime.</p>
+          </div>
+          <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;cursor:pointer;background:var(--surface-alt);padding:6px 11px;border-radius:999px;border:1px solid var(--border);">
+            <input type="checkbox" id="lbAnonToggle" style="width:auto;margin:0;" />
+            <span>🕶️ Stay Anonymous (Hide Name)</span>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
+          <span class="pill pill-gold" id="myPawPointsBadge">🐾 Your PawPoints: 0 pts (Kind Starter)</span>
+        </div>
+        <div id="leaderboardList" style="display:grid;gap:8px;"></div>
       </div>
     </section>
 
@@ -1167,6 +1222,20 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="greetingModal" role="dialog" aria-modal="true" aria-labelledby="greetingTitle" style="z-index:96;">
+    <div class="modal" style="max-width:460px;text-align:center;">
+      <div style="font-size:2.8rem;line-height:1;margin-bottom:8px;" id="greetingEmoji">💛🐾</div>
+      <h3 id="greetingTitle" style="margin:0 0 8px;color:var(--brand-dark);">Thank You From All of Us!</h3>
+      <p id="greetingBody" style="font-size:0.9rem;color:var(--ink);line-height:1.5;margin-bottom:12px;"></p>
+      <div id="greetingPointsPill" class="pill pill-gold" style="display:inline-block;margin-bottom:14px;">+50 PawPoints Earned!</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+        <button type="button" id="greetingReceiptBtn" class="btn btn-soft" style="display:none;">🧾 Download Receipt (PNG)</button>
+        <button type="button" id="greetingShareBtn" class="btn btn-soft">📣 Share Kindness</button>
+        <button type="button" id="greetingCloseBtn" class="btn btn-brand">Continue</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="data/furforward_bundle.js"></script>
@@ -1174,6 +1243,6 @@
   <script src="payments.js"></script>
   <script src="auth.js"></script>
   <script src="cloud.js?v=20261221i"></script>
-  <script src="app.js?v=20261221j"></script>
+  <script src="app.js?v=20261221k"></script>
 </body>
 </html>

@@ -97,6 +97,14 @@
     GBP: { symbol: "£",   rate: 0.176,  decimals: 2, paypalSupported: true },
     SGD: { symbol: "S$",  rate: 0.30,   decimals: 2, paypalSupported: true },
     CNY: { symbol: "¥",   rate: 1.63,   decimals: 0, paypalSupported: false }, // Reference display; PayPal cross-border settles in USD
+    AUD: { symbol: "A$",  rate: 0.35,   decimals: 2, paypalSupported: true },
+    CAD: { symbol: "C$",  rate: 0.31,   decimals: 2, paypalSupported: true },
+    JPY: { symbol: "¥",   rate: 34.0,   decimals: 0, paypalSupported: true },
+    AED: { symbol: "AED ",rate: 0.83,   decimals: 2, paypalSupported: false },
+    THB: { symbol: "฿",   rate: 7.7,    decimals: 0, paypalSupported: true },
+    PHP: { symbol: "₱",   rate: 13.0,   decimals: 0, paypalSupported: true },
+    IDR: { symbol: "Rp ", rate: 3600,   decimals: 0, paypalSupported: false },
+    KRW: { symbol: "₩",   rate: 315,    decimals: 0, paypalSupported: false },
   };
 
   function convertFromMYR(amountMYR, currency = "MYR") {

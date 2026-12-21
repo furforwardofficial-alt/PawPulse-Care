@@ -1,4 +1,13 @@
 (async function () {
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   let bundle = null;
   let bundleBytes = 0;
 
@@ -454,7 +463,7 @@
       const petPhotos = Array.isArray(p.photos) && p.photos.length ? p.photos : (p.photoDataUrl ? [p.photoDataUrl] : []);
       const galleryHtml = petPhotos.length ? `
         <div class="pet-gallery-box" data-petgal="${p.id}" data-idx="0">
-          <img src="${petPhotos[0]}" alt="${p.name}" class="pet-gallery-img" data-zoom-pet="${p.id}" />
+          <img src="${petPhotos[0]}" alt="${escHtml(p.name)}" class="pet-gallery-img" loading="lazy" decoding="async" data-zoom-pet="${p.id}" />
           ${petPhotos.length > 1 ? `
             <button type="button" class="gal-nav prev" data-gal-dir="-1" data-gal-pet="${p.id}" aria-label="Previous photo">&lt;</button>
             <button type="button" class="gal-nav next" data-gal-dir="1" data-gal-pet="${p.id}" aria-label="Next photo">&gt;</button>
@@ -1292,6 +1301,17 @@
       bd.innerHTML = `✅ <strong>Thank you! ${freqLabel} confirmed (${fmt(ckAmount)}).</strong> Download your official receipt below or close anytime.`;
     }
     if (ckReceiptBtn) ckReceiptBtn.style.display = "block";
+    const ptsEarned = Math.max(25, Math.min(250, Math.round(ckAmount * 5) + 25));
+    if (typeof awardPawPoints === "function") awardPawPoints(ptsEarned, `Funded ${ckPet.name}`);
+    if (typeof showGreetingModal === "function") {
+      showGreetingModal({
+        emoji: "💛🐾",
+        title: `Thank You, ${lastReceiptData.donorName}!`,
+        body: `Your ${freqLabel.toLowerCase()} of <strong>${fmt(ckAmount)}</strong> just unlocked ~<strong>${eqDays} safe care days</strong> for <strong>${escHtml(ckPet.name)}</strong> at <strong>${escHtml(sh.name)}</strong>. Every act of kindness brings a shelter soul closer to home.`,
+        points: ptsEarned,
+        showReceipt: true,
+      });
+    }
     try { renderPets(); } catch (e) { console.error("renderPets:", e); }
     try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
   });
@@ -1334,6 +1354,16 @@
     launchHeartBurst();
     celebrateMascot(`Yay! Adoption request sent for ${adPet.name}! Hope they go home soon! 🏡💛`);
     showToast(`Adoption inquiry submitted for ${adPet.name} (free — viewable in Admin Portal).`);
+    if (typeof awardPawPoints === "function") awardPawPoints(100, `Applied to adopt ${adPet.name}`);
+    if (typeof showGreetingModal === "function") {
+      showGreetingModal({
+        emoji: "🏡💛",
+        title: `Thank You for Opening Your Heart, ${escHtml(name)}!`,
+        body: `Your free adoption application for <strong>${escHtml(adPet.name)}</strong> has been sent to <strong>${escHtml(getShelter(adPet.shelterId).name)}</strong>. Thank you for choosing rescue — you are giving a waiting companion a loving forever family!`,
+        points: 100,
+        showReceipt: false,
+      });
+    }
     renderAdoptionInbox();
   });
 
@@ -1393,14 +1423,31 @@
   document.getElementById("rpCancelBtn").addEventListener("click", closeReport);
   document.getElementById("rpSubmitBtn").addEventListener("click", () => {
     if (!rpShelterId) return;
+    const note = (document.getElementById("rpNote").value || "").trim();
+    if (note.length < 12) {
+      showToast("Please describe the issue (at least 12 characters) so accidental clicks don't harm shelters.");
+      return;
+    }
+    let reported = [];
+    try { reported = JSON.parse(localStorage.getItem("pawpulse_reported_shelters_v1") || "[]") || []; } catch (_) {}
+    if (reported.includes(rpShelterId)) {
+      closeReport();
+      showToast("You already submitted a report for this shelter — duplicate reports are blocked to prevent spam.");
+      return;
+    }
+    reported.push(rpShelterId);
+    try { localStorage.setItem("pawpulse_reported_shelters_v1", JSON.stringify(reported)); } catch (_) {}
+
     const sh = getShelter(rpShelterId);
     sh.reports = (sh.reports || 0) + 1;
     saveShelters();
     closeReport();
     const tr = FurForwardEngine.computeTrustTier(sh);
     showToast(tr.frozen
-      ? `AUTO-FREEZE triggered for ${sh.name}! All escrow payouts locked.`
-      : `Report #${sh.reports}/3 logged for ${sh.name}. At 3 reports, payouts freeze automatically.`);
+      ? `Audit Freeze triggered for ${sh.name}! All escrow payouts locked pending independent review.`
+      : (tr.underReview
+        ? `Under Independent Review: ${sh.name}'s escrow is safely held while platform moderators verify.`
+        : `Verified report logged for ${sh.name}. Unverified shelters lock at 5+ unique reports.`));
     try { renderPets(); } catch (e) { console.error("renderPets:", e); }
     try { renderTrustTab(); } catch (e) { console.error("renderTrustTab:", e); }
   });
@@ -2279,10 +2326,18 @@
       goToTab("youth");
     } else if (/scam|report|fake|fraud|bug|problem|issue|रिपोर्ट|खोटा|फसवणूक/.test(q)) {
       const firstShelter = scoredPets[0];
-      appendKopiMsg("To report a suspicious shelter, tap <strong>🚩 Report</strong> on any pet card. At <strong>3 independent reports</strong>, all escrow payouts AUTO-FREEZE immediately! Opening report dialog…", "bot");
+      appendKopiMsg("To report a suspicious shelter, tap <strong>🚩 Report</strong> on any pet card (requires a written reason; duplicate clicks from the same user are blocked). Verified NGOs enter <strong>Independent Review</strong> first instead of instant freeze! Opening report dialog…", "bot");
       if (firstShelter) openReportModal(firstShelter.shelterId, firstShelter.name);
     } else if (/safe|escrow|trust|l0|l1|l2|l3|money|surakshit|सुरक्षित/.test(q)) {
-      appendKopiMsg("<strong>Trust Scale (Higher = Safer!):</strong> 0/3 Unverified = 100% locked in escrow, 1/3 Basic = 20%, 2/3 Verified NGO = 50%, <strong>3/3 Audited = Highest Trust (85%)</strong>. 3 scam reports auto-freeze everything!", "bot");
+      appendKopiMsg("<strong>Trust &amp; Anti-Fraud Shield:</strong> Fake/unregistered accounts stay at <strong>0/3 (100% Escrow Locked)</strong> so they cannot withdraw funds. Verified NGOs (2/3–3/3) cannot be auto-frozen by 1–3 troll clicks — disputes go to <strong>Independent Audit</strong> while donor funds stay safely held in escrow!", "bot");
+    } else if (/game|leaderboard|points|badge|rank|लीडरबोर्ड|गेम/.test(q)) {
+      appendKopiMsg("Earn <strong>🐾 PawPoints</strong> &amp; badges by donating, adopting, sharing, fostering, or rewriting bios — with an <strong>🕶️ Anonymous Mode</strong> toggle! Opening Tab 3 Leaderboard…", "bot");
+      goToTab("youth");
+      const lb = document.getElementById("leaderboardCard");
+      if (lb) lb.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (/lost|missing|find pet|गुम|खोया/.test(q)) {
+      appendKopiMsg("Lost your dog or cat? Opening <strong>🔍 Lost Pet Photo Matcher</strong> — upload a photo to scan all listed shelter pets!", "bot");
+      goToTab("twin");
     } else if (/donor|user portal|my history|history|यूज़र|डोनर/.test(q)) {
       appendKopiMsg("Opening your <strong>👤 Donor / User Portal</strong> so you can sign in and view your complete donation &amp; adoption history!", "bot");
       try {
@@ -3266,6 +3321,210 @@
     });
   }
 
+  // Enchanting Gratitude Greeting Modal (on Donation & Adoption)
+  function showGreetingModal(opts) {
+    const gm = document.getElementById("greetingModal");
+    if (!gm) return;
+    const em = document.getElementById("greetingEmoji");
+    const ti = document.getElementById("greetingTitle");
+    const bo = document.getElementById("greetingBody");
+    const pt = document.getElementById("greetingPointsPill");
+    const rc = document.getElementById("greetingReceiptBtn");
+    if (em) em.textContent = (opts && opts.emoji) || "💛🐾";
+    if (ti) ti.textContent = (opts && opts.title) || "Thank You From All of Us!";
+    if (bo) bo.innerHTML = (opts && opts.body) || "Your kindness just made a shelter pet's world safer and brighter.";
+    if (pt) pt.textContent = `+${(opts && opts.points) || 50} PawPoints Earned!`;
+    if (rc) rc.style.display = (opts && opts.showReceipt) ? "inline-flex" : "none";
+    gm.classList.add("open");
+    launchHeartBurst();
+  }
+  const gCloseBtn = document.getElementById("greetingCloseBtn");
+  if (gCloseBtn) gCloseBtn.addEventListener("click", () => {
+    const gm = document.getElementById("greetingModal");
+    if (gm) gm.classList.remove("open");
+  });
+  const gRcBtn = document.getElementById("greetingReceiptBtn");
+  if (gRcBtn) gRcBtn.addEventListener("click", () => downloadOfficialReceipt(lastReceiptData));
+  const gShBtn = document.getElementById("greetingShareBtn");
+  if (gShBtn) gShBtn.addEventListener("click", () => {
+    const gm = document.getElementById("greetingModal");
+    if (gm) gm.classList.remove("open");
+    sharePetOrSite(ckPet || adPet || null);
+  });
+
+  // Privacy-First Gamification & Kindness Leaderboard (supports Anonymous Mode)
+  const PAW_PTS_KEY = "pawpulse_points_v1";
+  const LB_KEY = "pawpulse_leaderboard_v1";
+  let myProfilePts = { id: "U-" + Math.random().toString(36).slice(2, 7).toUpperCase(), name: "Kind Helper", anon: false, points: 0 };
+  try {
+    const savedPts = JSON.parse(localStorage.getItem(PAW_PTS_KEY) || "null");
+    if (savedPts && typeof savedPts === "object") myProfilePts = { ...myProfilePts, ...savedPts };
+  } catch (_) {}
+
+  let leaderboardEntries = [
+    { id: "SEED-1", name: "Aarav M.", points: 420, badge: "Rescue Legend" },
+    { id: "SEED-2", name: "🕶️ Anonymous Guardian", points: 310, badge: "Care Guardian" },
+    { id: "SEED-3", name: "Mei Ling T.", points: 185, badge: "Meal Hero" },
+  ];
+  try {
+    const savedLb = JSON.parse(localStorage.getItem(LB_KEY) || "null");
+    if (Array.isArray(savedLb) && savedLb.length) leaderboardEntries = savedLb;
+  } catch (_) {}
+
+  function getKindnessBadge(pts) {
+    if (pts >= 400) return "🏆 Rescue Legend";
+    if (pts >= 200) return "🌟 Care Guardian";
+    if (pts >= 75) return "💛 Meal Hero";
+    return "🐾 Kind Starter";
+  }
+
+  function renderLeaderboard() {
+    const box = document.getElementById("leaderboardList");
+    const badgeEl = document.getElementById("myPawPointsBadge");
+    const anonEl = document.getElementById("lbAnonToggle");
+    if (anonEl) anonEl.checked = !!myProfilePts.anon;
+    if (badgeEl) {
+      badgeEl.textContent = `🐾 Your PawPoints: ${myProfilePts.points} pts (${getKindnessBadge(myProfilePts.points)})`;
+    }
+    if (!box) return;
+    const sorted = [...leaderboardEntries].sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 8);
+    box.innerHTML = sorted.map((row, idx) => {
+      const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+      const isMe = row.id === myProfilePts.id;
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;border:1px solid ${isMe ? "var(--brand)" : "var(--border)"};background:${isMe ? "var(--brand-soft)" : "var(--surface-alt)"};">
+          <span style="font-weight:700;font-size:0.84rem;">${medal} ${escHtml(row.name)} ${isMe ? "<small style='color:var(--brand-dark);'>(You)</small>" : ""}</span>
+          <span style="font-size:0.78rem;font-weight:700;color:var(--brand-dark);">${row.points} pts • ${escHtml(row.badge || getKindnessBadge(row.points))}</span>
+        </div>`;
+    }).join("");
+  }
+
+  function saveLeaderboardEntry() {
+    const donorObj = (typeof currentDonor !== "undefined" && currentDonor) ? currentDonor : null;
+    if (donorObj && donorObj.name) myProfilePts.name = donorObj.name;
+    const publicName = myProfilePts.anon ? "🕶️ Anonymous Guardian" : (myProfilePts.name || "Kind Helper");
+    const entry = { id: myProfilePts.id, name: publicName, points: myProfilePts.points, badge: getKindnessBadge(myProfilePts.points) };
+    const idx = leaderboardEntries.findIndex((x) => x.id === myProfilePts.id);
+    if (idx >= 0) leaderboardEntries[idx] = entry;
+    else leaderboardEntries.push(entry);
+    try { localStorage.setItem(PAW_PTS_KEY, JSON.stringify(myProfilePts)); } catch (_) {}
+    try { localStorage.setItem(LB_KEY, JSON.stringify(leaderboardEntries)); } catch (_) {}
+    cloudUpsert("lb:" + entry.id, "leaderboard", entry);
+    renderLeaderboard();
+  }
+
+  function awardPawPoints(pts, reason) {
+    myProfilePts.points = (Number(myProfilePts.points) || 0) + Number(pts || 0);
+    saveLeaderboardEntry();
+    if (reason) showToast(`+${pts} PawPoints earned (${reason})!`);
+  }
+
+  const lbAnonEl = document.getElementById("lbAnonToggle");
+  if (lbAnonEl) {
+    lbAnonEl.addEventListener("change", () => {
+      myProfilePts.anon = !!lbAnonEl.checked;
+      saveLeaderboardEntry();
+      showToast(myProfilePts.anon ? "🕶️ Anonymous Mode ON — your name is hidden on the leaderboard!" : "Your name is now visible on the Kindness Leaderboard.");
+    });
+  }
+  const navLbBtn = document.getElementById("navLeaderboardBtn");
+  if (navLbBtn) {
+    navLbBtn.addEventListener("click", () => {
+      closeNavMenu();
+      goToTab("youth");
+      const lb = document.getElementById("leaderboardCard");
+      if (lb) lb.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+  renderLeaderboard();
+
+  // Global Multi-Language Switcher (8 languages, 0 API cost, CSP-safe)
+  const I18N = {
+    en: {
+      heroTitle: "🌿 Every Heartbeat Deserves a Safe Way Home.",
+      sosBtn: "🚨 Found an Injured Pet? Send Rescue SOS",
+      freeBtn: "💛 Help for FREE (No Money)",
+      tabs: { hub: "1. Rescue Unlock Hub", twin: "2. Find Lost Pet & Twin", youth: "3. Help Free & Social Kit", shelters: "4. Trusted Shelters", sim: "5. Judge Economics Simulator" },
+      sosTab: "🚨 Rescue SOS",
+    },
+    hi: {
+      heroTitle: "🌿 हर धड़कन को सुरक्षित घर पाने का हक है।",
+      sosBtn: "🚨 घायल जानवर मिला? Rescue SOS भेजें",
+      freeBtn: "💛 बिना पैसे मदद करें (Free)",
+      tabs: { hub: "1. रेस्क्यू हब", twin: "2. खोया पेट खोजें", youth: "3. फ्री मदद & सोशल किट", shelters: "4. विश्वसनीय शेल्टर्स", sim: "5. इकोनॉमिक्स सिम्युलेटर" },
+      sosTab: "🚨 रेस्क्यू SOS",
+    },
+    mr: {
+      heroTitle: "🌿 प्रत्येक जीवाला सुरक्षित घर मिळण्याचा हक्क आहे.",
+      sosBtn: "🚨 जखमी प्राणी दिसला? Rescue SOS पाठवा",
+      freeBtn: "💛 पैशांशिवाय मदत करा (Free)",
+      tabs: { hub: "1. रेस्क्यू हब", twin: "2. हरवलेला प्राणी शोधा", youth: "3. मोफत मदत & सोशल किट", shelters: "4. विश्वसनीय शेल्टर्स", sim: "5. इकॉनॉमिक्स सिम्युलेटर" },
+      sosTab: "🚨 रेस्क्यू SOS",
+    },
+    ms: {
+      heroTitle: "🌿 Setiap Degupan Jantung Berhak Pulang Dengan Selamat.",
+      sosBtn: "🚨 Jumpa Haiwan Cedera? Hantar SOS",
+      freeBtn: "💛 Bantu Percuma (Tanpa Wang)",
+      tabs: { hub: "1. Hab Penyelamat", twin: "2. Cari Haiwan Hilang", youth: "3. Bantu Percuma & Sosial", shelters: "4. Pusat Perlindungan", sim: "5. Simulator Ekonomi" },
+      sosTab: "🚨 Rescue SOS",
+    },
+    zh: {
+      heroTitle: "🌿 每一个生命都值得拥有温暖安全的家。",
+      sosBtn: "🚨 发现受伤流浪动物？发送救援 SOS",
+      freeBtn: "💛 免费助力（无需捐款）",
+      tabs: { hub: "1. 救助解锁中心", twin: "2. 寻找走失宠物", youth: "3. 免费助力与社交工具", shelters: "4. 认证收容所", sim: "5. 经济模拟器" },
+      sosTab: "🚨 紧急救援 SOS",
+    },
+    es: {
+      heroTitle: "🌿 Cada Latido Merece un Camino Seguro a Casa.",
+      sosBtn: "🚨 ¿Mascota Herida? Enviar SOS",
+      freeBtn: "💛 Ayudar Gratis (Sin Dinero)",
+      tabs: { hub: "1. Centro de Rescate", twin: "2. Buscar Mascota Perdida", youth: "3. Ayuda Gratis y Redes", shelters: "4. Refugios Verificados", sim: "5. Simulador Económico" },
+      sosTab: "🚨 Rescate SOS",
+    },
+    fr: {
+      heroTitle: "🌿 Chaque Battement de Cœur Mérite un Foyer Sûr.",
+      sosBtn: "🚨 Animal Blessé ? Envoyer un SOS",
+      freeBtn: "💛 Aider Gratuitement",
+      tabs: { hub: "1. Centre de Sauvetage", twin: "2. Animal Perdu & Jumeau", youth: "3. Aide Gratuite & Social", shelters: "4. Refuges Vérifiés", sim: "5. Simulateur Économique" },
+      sosTab: "🚨 Rescue SOS",
+    },
+    ar: {
+      heroTitle: "🌿 كل نبض يستحق طريقاً آمناً إلى المنزل.",
+      sosBtn: "🚨 وجدت حيواناً مصاباً؟ أرسل نداء SOS",
+      freeBtn: "💛 ساعد مجاناً (بدون مال)",
+      tabs: { hub: "1. مركز الإنقاذ", twin: "2. البحث عن حيوان مفقود", youth: "3. مساعدة مجانية", shelters: "4. ملاجئ موثوقة", sim: "5. محاكي الاقتصاد" },
+      sosTab: "🚨 طوارئ SOS",
+    },
+  };
+  function applyLanguage(lang) {
+    const t = I18N[lang] || I18N.en;
+    const ht = document.getElementById("heroTitle");
+    const sb = document.getElementById("heroSosBtn");
+    const fb = document.getElementById("heroFreeHelpBtn");
+    const os = document.getElementById("openSosBtn");
+    if (ht) ht.textContent = t.heroTitle;
+    if (sb) sb.textContent = t.sosBtn;
+    if (fb) fb.textContent = t.freeBtn;
+    if (os) os.textContent = t.sosTab;
+    document.querySelectorAll(".tab-btn[data-tab]").forEach((b) => {
+      if (t.tabs[b.dataset.tab]) b.textContent = t.tabs[b.dataset.tab];
+    });
+    if (document.documentElement) document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }
+  const langSelect = document.getElementById("langSelect");
+  const savedLang = (() => { try { return localStorage.getItem("pawpulse_lang_v1") || "en"; } catch (_) { return "en"; } })();
+  if (langSelect) {
+    langSelect.value = savedLang;
+    applyLanguage(savedLang);
+    langSelect.addEventListener("change", () => {
+      const l = langSelect.value || "en";
+      try { localStorage.setItem("pawpulse_lang_v1", l); } catch (_) {}
+      applyLanguage(l);
+      showToast(`Language switched to ${langSelect.options[langSelect.selectedIndex].text}`);
+    });
+  }
+
   // Real-time Supabase Cloud Sync (pulls live pets, shelters, raised goals, bills & adoptions across all devices)
   async function syncFromCloud() {
     if (typeof PawPulseCloud === "undefined" || !PawPulseCloud || typeof PawPulseCloud.fetchAll !== "function") return;
@@ -3295,6 +3554,12 @@
         for (const ad of row.payload) {
           if (ad && ad.id && !existingIds.has(ad.id)) { adoptions.push(ad); changed = true; }
         }
+      } else if (row.kind === "leaderboard" && row.payload && row.payload.id) {
+        const idx = leaderboardEntries.findIndex((x) => x.id === row.payload.id);
+        if (idx >= 0) leaderboardEntries[idx] = row.payload;
+        else leaderboardEntries.push(row.payload);
+        try { localStorage.setItem(LB_KEY, JSON.stringify(leaderboardEntries)); } catch (_) {}
+        renderLeaderboard();
       }
     }
     if (cloudPets.length) {

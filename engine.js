@@ -140,7 +140,8 @@
     const stripeConnected = !!(shelter.stripeId || shelter.stripePk);
     const paypalConnected = !!(shelter.paypalEmail || shelter.paypalId);
     const receiptsSubmitted = shelter.receipts || 0;
-    const frozen = reports >= 3;
+    const frozen = verifiedDocs ? reports >= 8 : reports >= 5;
+    const underReview = verifiedDocs && reports >= 3 && reports < 8;
 
     let level = 0;
     let label = "Level 0 — Unverified";
@@ -149,7 +150,12 @@
 
     if (frozen) {
       level = 0;
-      label = "FROZEN — Scam Reports (3+)";
+      label = verifiedDocs ? "FROZEN — Pending Independent Audit (8+ Reports)" : "FROZEN — Unverified & Reported (5+)";
+      instantCapPct = 0;
+      maxPayoutRM = 0;
+    } else if (underReview) {
+      level = 2;
+      label = "Under Review — Escrow Held Pending Verification";
       instantCapPct = 0;
       maxPayoutRM = 0;
     } else if (verifiedDocs && (stripeConnected || paypalConnected) && receiptsSubmitted >= 5 && reports === 0) {
