@@ -371,17 +371,31 @@
     return shelters[id];
   }
 
-  // Multi-currency display helper (zero-API local FX preview; defaults to USD so global donors understand instantly)
+  // Multi-currency display helper (100% on-device timezone/locale auto-detection — zero IP tracking, zero consent needed)
   const CURRENCY_KEY = "furforward_currency_v2";
   let currentCurrency = "USD";
+  let currencyIsAuto = false;
   try {
     const savedCur = localStorage.getItem(CURRENCY_KEY);
-    if (savedCur && FurForwardPayments.FX_FROM_MYR[savedCur]) currentCurrency = savedCur;
+    if (savedCur && FurForwardPayments.FX_FROM_MYR[savedCur]) {
+      currentCurrency = savedCur;
+    } else if (typeof FurForwardPayments.detectLocalCurrency === "function") {
+      const detected = FurForwardPayments.detectLocalCurrency();
+      if (detected && FurForwardPayments.FX_FROM_MYR[detected.currency]) {
+        currentCurrency = detected.currency;
+        currencyIsAuto = detected.source !== "default";
+      }
+    }
   } catch (_) {}
   function fmt(rm) { return FurForwardPayments.formatFromMYR(rm, currentCurrency); }
 
   const currencySelect = document.getElementById("currencySelect");
+  const currencyAutoBadge = document.getElementById("currencyAutoBadge");
   if (currencySelect) currencySelect.value = currentCurrency;
+  if (currencyAutoBadge) {
+    currencyAutoBadge.style.display = currencyIsAuto ? "inline-block" : "none";
+    if (currencyIsAuto) currencyAutoBadge.title = "Auto-detected locally from your device timezone/locale (no IP tracking)";
+  }
 
   function launchHeartBurst() {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -3179,6 +3193,7 @@
     currencySelect.addEventListener("change", () => {
       currentCurrency = currencySelect.value;
       try { localStorage.setItem(CURRENCY_KEY, currentCurrency); } catch (_) {}
+      if (currencyAutoBadge) currencyAutoBadge.style.display = "none";
       refreshImpactWallet();
       refreshCurrencyCopy();
       try { renderPets(); } catch (e) { console.error("renderPets:", e); }
@@ -3541,4 +3556,178 @@
   }
   syncFromCloud();
   setInterval(syncFromCloud, 25000);
+
+  // Interactive Game-Style Guided Tour
+  (function initSiteTour() {
+    const tourBtn = document.getElementById("siteTourBtn");
+    const overlay = document.getElementById("tourOverlay");
+    const spotlight = document.getElementById("tourSpotlight");
+    const arrowEl = document.getElementById("tourArrow");
+    const cardEl = document.getElementById("tourCard");
+    const badgeEl = document.getElementById("tourStepBadge");
+    const titleEl = document.getElementById("tourTitle");
+    const bodyEl = document.getElementById("tourBody");
+    const dotsEl = document.getElementById("tourDots");
+    const prevBtn = document.getElementById("tourPrevBtn");
+    const nextBtn = document.getElementById("tourNextBtn");
+    const skipBtn = document.getElementById("tourSkipBtn");
+    const closeBtn = document.getElementById("tourCloseBtn");
+    if (!tourBtn || !overlay || !spotlight || !cardEl) return;
+
+    const TOUR_STEPS = [
+      {
+        selector: "#navMenuBtn",
+        title: "Menu & Auto-Detected Currency",
+        body: "Open the Menu anytime for Night Mode, Share, Donor Sign-In, Trust Portal, and your local currency — automatically detected on-device with zero IP tracking."
+      },
+      {
+        selector: "#heroSosBtn",
+        title: "Emergency Street Rescue SOS",
+        body: "Spotted an injured stray? Tap here to send an instant SOS alert with optional GPS and photo directly to verified local shelters."
+      },
+      {
+        selector: "#heroFreeHelpBtn",
+        title: "Help for FREE (No Money Needed)",
+        body: "You can save lives without spending a cent — share pet stories, volunteer, foster, or create social kits to earn PawPoints."
+      },
+      {
+        selector: "#heroDonorStats",
+        title: "Live Shelter Impact & Judge View",
+        body: "Track verified pets, adoptions, and our 25%+ fairness floor for vulnerable animals. Switch to Judge Tech View inside the Menu to inspect all 5 browser AI engines."
+      },
+      {
+        selector: ".tabs",
+        title: "6 Interactive Rescue Hubs",
+        body: "Switch between the Rescue Unlock Hub, Lost Pet Photo Matcher, Free Social Kit, Verified Shelters, Judge Economics Simulator, and Kindness Leaderboard."
+      },
+      {
+        selector: "#petGrid",
+        tab: "hub",
+        title: "AI-Prioritized Pet Cards",
+        body: "Each card shows the pet's long-stay risk, highest-impact care goal, and 100% escrow-protected micro-donations starting from $0.01 / ₹1 — or apply to adopt for free!"
+      },
+      {
+        selector: "#siteTourBtn",
+        title: "You're All Set! 🐾",
+        body: "Every action helps a shelter pet find a safe home faster. Tap this ? Guide button anytime if you want a quick refresher!"
+      }
+    ];
+
+    let stepIdx = 0;
+    let tourOpen = false;
+
+    function positionTour() {
+      if (!tourOpen) return;
+      const step = TOUR_STEPS[stepIdx];
+      const target = document.querySelector(step.selector);
+      const pad = 8;
+      let rect = { top: window.innerHeight * 0.35, left: window.innerWidth * 0.2, width: window.innerWidth * 0.6, height: 80 };
+      if (target) {
+        const r = target.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          rect = {
+            top: Math.max(8, r.top - pad),
+            left: Math.max(8, r.left - pad),
+            width: Math.min(window.innerWidth - 16, r.width + pad * 2),
+            height: Math.min(window.innerHeight - 16, r.height + pad * 2)
+          };
+        }
+      }
+
+      spotlight.style.top = rect.top + "px";
+      spotlight.style.left = rect.left + "px";
+      spotlight.style.width = rect.width + "px";
+      spotlight.style.height = rect.height + "px";
+
+      const cardW = Math.min(360, window.innerWidth - 24);
+      const cardH = cardEl.offsetHeight || 200;
+      const spaceBelow = window.innerHeight - (rect.top + rect.height);
+      const placeBelow = spaceBelow >= cardH + 46 || rect.top < cardH + 46;
+
+      let cardTop = placeBelow
+        ? Math.min(window.innerHeight - cardH - 12, rect.top + rect.height + 38)
+        : Math.max(12, rect.top - cardH - 38);
+      let cardLeft = Math.max(12, Math.min(window.innerWidth - cardW - 12, rect.left + rect.width / 2 - cardW / 2));
+
+      cardEl.style.top = cardTop + "px";
+      cardEl.style.left = cardLeft + "px";
+
+      if (arrowEl) {
+        const targetCenterX = Math.max(24, Math.min(window.innerWidth - 24, rect.left + rect.width / 2));
+        arrowEl.style.left = (targetCenterX - 18) + "px";
+        if (placeBelow) {
+          arrowEl.style.top = (rect.top + rect.height + 2) + "px";
+          arrowEl.style.transform = "rotate(180deg)";
+        } else {
+          arrowEl.style.top = (rect.top - 36) + "px";
+          arrowEl.style.transform = "rotate(0deg)";
+        }
+      }
+    }
+
+    function renderStep() {
+      const step = TOUR_STEPS[stepIdx];
+      if (step.tab) {
+        const tabBtn = document.querySelector(`.tab-btn[data-tab="${step.tab}"]`);
+        if (tabBtn && !tabBtn.classList.contains("active")) tabBtn.click();
+      }
+      badgeEl.textContent = `Step ${stepIdx + 1} of ${TOUR_STEPS.length}`;
+      titleEl.textContent = step.title;
+      bodyEl.textContent = step.body;
+      prevBtn.disabled = stepIdx === 0;
+      prevBtn.style.opacity = stepIdx === 0 ? "0.45" : "1";
+      nextBtn.textContent = stepIdx === TOUR_STEPS.length - 1 ? "Finish 🎉" : "Next →";
+
+      dotsEl.innerHTML = TOUR_STEPS.map((_, i) => `<span class="tour-dot${i === stepIdx ? " active" : ""}"></span>`).join("");
+
+      const target = document.querySelector(step.selector);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      setTimeout(positionTour, 220);
+      positionTour();
+    }
+
+    function openTour() {
+      closeNavMenu();
+      stepIdx = 0;
+      tourOpen = true;
+      overlay.hidden = false;
+      overlay.setAttribute("aria-hidden", "false");
+      renderStep();
+    }
+
+    function closeTour() {
+      tourOpen = false;
+      overlay.hidden = true;
+      overlay.setAttribute("aria-hidden", "true");
+    }
+
+    tourBtn.addEventListener("click", openTour);
+    closeBtn.addEventListener("click", closeTour);
+    skipBtn.addEventListener("click", closeTour);
+    prevBtn.addEventListener("click", () => {
+      if (stepIdx > 0) { stepIdx -= 1; renderStep(); }
+    });
+    nextBtn.addEventListener("click", () => {
+      if (stepIdx < TOUR_STEPS.length - 1) { stepIdx += 1; renderStep(); }
+      else closeTour();
+    });
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) closeTour();
+    });
+    window.addEventListener("resize", positionTour);
+    window.addEventListener("scroll", positionTour, { passive: true });
+    document.addEventListener("keydown", (e) => {
+      if (!tourOpen) return;
+      if (e.key === "Escape") closeTour();
+      else if (e.key === "ArrowRight" || e.key === "Enter") {
+        e.preventDefault();
+        if (stepIdx < TOUR_STEPS.length - 1) { stepIdx += 1; renderStep(); }
+        else closeTour();
+      } else if (e.key === "ArrowLeft") {
+        if (stepIdx > 0) { stepIdx -= 1; renderStep(); }
+      }
+    });
+  })();
 })();

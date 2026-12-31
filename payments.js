@@ -122,6 +122,63 @@
     });
   }
 
+  // Zero-IP, zero-API, 100% on-device privacy-compliant currency detection via timezone & browser locale
+  const TZ_TO_CURRENCY = {
+    "Asia/Kolkata": "INR", "Asia/Calcutta": "INR",
+    "Asia/Kuala_Lumpur": "MYR", "Asia/Kuching": "MYR",
+    "Asia/Singapore": "SGD",
+    "Asia/Tokyo": "JPY",
+    "Asia/Dubai": "AED", "Asia/Abu_Dhabi": "AED",
+    "Asia/Bangkok": "THB",
+    "Asia/Manila": "PHP",
+    "Asia/Jakarta": "IDR", "Asia/Makassar": "IDR", "Asia/Jayapura": "IDR",
+    "Asia/Seoul": "KRW",
+    "Asia/Shanghai": "CNY", "Asia/Chongqing": "CNY", "Asia/Harbin": "CNY", "Asia/Urumqi": "CNY",
+    "Europe/London": "GBP"
+  };
+
+  const REGION_TO_CURRENCY = {
+    IN: "INR", MY: "MYR", US: "USD", GB: "GBP", UK: "GBP", SG: "SGD",
+    CN: "CNY", AU: "AUD", CA: "CAD", JP: "JPY", AE: "AED",
+    TH: "THB", PH: "PHP", ID: "IDR", KR: "KRW",
+    DE: "EUR", FR: "EUR", ES: "EUR", IT: "EUR", NL: "EUR", BE: "EUR",
+    AT: "EUR", PT: "EUR", IE: "EUR", FI: "EUR", GR: "EUR"
+  };
+
+  function detectLocalCurrency() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      if (tz && TZ_TO_CURRENCY[tz] && FX_FROM_MYR[TZ_TO_CURRENCY[tz]]) {
+        return { currency: TZ_TO_CURRENCY[tz], source: "timezone" };
+      }
+      if (tz.startsWith("Australia/")) return { currency: "AUD", source: "timezone" };
+      if (tz.startsWith("Europe/")) {
+        if (tz === "Europe/London" || tz === "Europe/Belfast") return { currency: "GBP", source: "timezone" };
+        const euroZones = ["Paris","Berlin","Rome","Madrid","Amsterdam","Brussels","Vienna","Lisbon","Dublin","Helsinki","Athens","Warsaw","Prague","Budapest","Stockholm","Oslo","Copenhagen","Zurich"];
+        if (euroZones.some((c) => tz.includes(c))) return { currency: "EUR", source: "timezone" };
+      }
+      if (tz.startsWith("America/")) {
+        if (["Toronto","Vancouver","Montreal","Edmonton","Winnipeg","Halifax","St_Johns"].some((c) => tz.includes(c))) {
+          return { currency: "CAD", source: "timezone" };
+        }
+        return { currency: "USD", source: "timezone" };
+      }
+      const langs = Array.isArray(navigator.languages) && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language || ""];
+      for (const lang of langs) {
+        const parts = String(lang).split(/[-_]/);
+        if (parts.length >= 2) {
+          const region = parts[parts.length - 1].toUpperCase();
+          if (REGION_TO_CURRENCY[region] && FX_FROM_MYR[REGION_TO_CURRENCY[region]]) {
+            return { currency: REGION_TO_CURRENCY[region], source: "locale" };
+          }
+        }
+      }
+    } catch (_) {}
+    return { currency: "USD", source: "default" };
+  }
+
   function buildPayPalDonateUrl({ businessEmail, amountRM, itemName, currency = "MYR", sandbox = true }) {
     if (!businessEmail || !EMAIL_RE.test(businessEmail)) return null;
     const base = sandbox
@@ -142,5 +199,5 @@
     return `${base}?${params.toString()}`;
   }
 
-  root.FurForwardPayments = { FX_FROM_MYR, convertFromMYR, formatFromMYR, validateConfig, buildPayPalDonateUrl };
+  root.FurForwardPayments = { FX_FROM_MYR, convertFromMYR, formatFromMYR, detectLocalCurrency, validateConfig, buildPayPalDonateUrl };
 })(typeof window !== "undefined" ? window : globalThis);

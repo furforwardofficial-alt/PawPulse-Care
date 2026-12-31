@@ -28,6 +28,10 @@
       </div>
       <div class="topbar-right">
         <span class="pill pill-coral" id="dataModeBadge" style="display:none;">Loading…</span>
+        <button type="button" class="icon-circle-wrap" id="siteTourBtn" aria-label="Interactive Site Guide" title="Interactive Guided Tour — Learn where everything is">
+          <span class="tour-circle-btn" aria-hidden="true">?</span>
+          <span class="icon-caption">Guide</span>
+        </button>
         <button type="button" class="icon-circle-wrap" id="navMenuBtn" aria-label="Open menu: Theme, Share, Donor, Trust Portal & Currency" aria-expanded="false" title="Menu: Theme, Share, Donor, Trust Portal & Currency">
           <span class="hamburger-circle-btn"><span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span></span>
           <span class="icon-caption">Menu</span>
@@ -55,7 +59,10 @@
       </div>
       <div class="nav-menu-controls">
         <div class="nav-menu-row">
-          <label for="currencySelect" style="margin:0;font-size:0.78rem;font-weight:700;color:var(--muted);">Currency</label>
+          <label for="currencySelect" style="margin:0;font-size:0.78rem;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:5px;">
+            Currency
+            <span id="currencyAutoBadge" class="currency-auto-badge" style="display:none;">Auto</span>
+          </label>
           <select id="currencySelect" aria-label="Display currency" style="width:auto;padding:6px 10px;font-size:0.78rem;font-weight:700;border-radius:999px;border:1px solid var(--border);background:var(--surface);cursor:pointer;">
             <option value="USD" selected>🇺🇸 USD ($)</option>
             <option value="INR">🇮🇳 INR (₹)</option>
@@ -1239,6 +1246,31 @@
         <button type="button" id="greetingReceiptBtn" class="btn btn-soft" style="display:none;">🧾 Download Receipt (PNG)</button>
         <button type="button" id="greetingShareBtn" class="btn btn-soft">📣 Share Kindness</button>
         <button type="button" id="greetingCloseBtn" class="btn btn-brand">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tourOverlay" class="tour-overlay" hidden aria-hidden="true">
+    <div id="tourSpotlight" class="tour-spotlight"></div>
+    <div id="tourArrow" class="tour-arrow" aria-hidden="true">
+      <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+        <path d="M18 4 L18 28 M10 20 L18 29 L26 20" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div id="tourCard" class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+      <div class="tour-card-top">
+        <span id="tourStepBadge" class="tour-step-badge">Step 1 of 7</span>
+        <button type="button" id="tourCloseBtn" class="tour-close-btn" aria-label="Close site guide">×</button>
+      </div>
+      <h3 id="tourTitle" class="tour-title">Welcome to PawPulse Care</h3>
+      <p id="tourBody" class="tour-body"></p>
+      <div id="tourDots" class="tour-dots" aria-hidden="true"></div>
+      <div class="tour-actions">
+        <button type="button" id="tourSkipBtn" class="btn btn-soft tour-btn-sm">Skip</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="tourPrevBtn" class="btn btn-soft tour-btn-sm">← Back</button>
+          <button type="button" id="tourNextBtn" class="btn btn-brand tour-btn-sm">Next →</button>
+        </div>
       </div>
     </div>
   </div>
