@@ -33,36 +33,37 @@ Most animal welfare websites suffer from **static donation fatigue**: visitors s
 
 ```mermaid
 flowchart TD
-    classDef donor fill:#e3fcef,stroke:#00b894,stroke-width:2px;
-    classDef engine fill:#e8f4fd,stroke:#0984e3,stroke-width:2px;
-    classDef trust fill:#fff4e6,stroke:#f39c12,stroke-width:2px;
-    classDef output fill:#fbebee,stroke:#d63031,stroke-width:2px;
+    %% High-Contrast Theme Styling with Bold Dark Borders & Deep Typography
+    classDef donor fill:#0f6e5c,stroke:#094237,stroke-width:3px,color:#ffffff,font-weight:bold,font-size:14px;
+    classDef client fill:#ffffff,stroke:#0f6e5c,stroke-width:3px,color:#0a201c,font-weight:bold,font-size:13px;
+    classDef engine fill:#e6f7ff,stroke:#0070ba,stroke-width:3px,color:#003366,font-weight:bold,font-size:13px;
+    classDef trust fill:#fff8e6,stroke:#d48806,stroke-width:3px,color:#613400,font-weight:bold,font-size:13px;
+    classDef output fill:#f9f0ff,stroke:#722ed1,stroke-width:3px,color:#391085,font-weight:bold,font-size:13px;
 
-    User([👤 Global Donor / Volunteer / Rescuer]):::donor --> WebApp[🐾 PawPulse Care Single-Page Web App]:::donor
+    User(["👤 GLOBAL DONOR / RESCUER / VOLUNTEER"]):::donor --> WebApp["🐾 PAWPULSE CARE (Edge Single-Page OS)"]:::donor
 
-    subgraph ClientEdge [🌐 100% Edge-Native Client Runtime]
+    subgraph ClientEdge ["🌐 100% Client-Side Edge AI Core (Zero-Dollar Server Footprint)"]
         direction TB
-        WebApp --> LocalDetect[🌍 On-Device Locale & Timezone Auto-Currency]:::engine
-        WebApp --> GuideTour[🎮 Interactive Spotlight Tour Guide]:::engine
-        
-        WebApp --> Engine1[1️⃣ Causal Rescue Unlock Engine]:::engine
-        WebApp --> Engine2[2️⃣ Lost Pet & Shelter Twin Studio Canvas RGB]:::engine
-        WebApp --> Engine3[3️⃣ Youth & Free-Help Social Studio]:::engine
-        WebApp --> Engine4[4️⃣ Street Rescue Emergency SOS + GPS]:::engine
-        WebApp --> Engine5[5️⃣ Judge Economics & Survival Simulator]:::engine
+        WebApp --> LocalDetect["🌍 On-Device Timezone / Locale Auto-Currency"]:::engine
+        WebApp --> GuideTour["🎮 Interactive Guided Tour (? Guide)"]:::engine
+        WebApp --> Engine1["1️⃣ Causal AI Rescue Unlock Hub"]:::engine
+        WebApp --> Engine2["2️⃣ Lost Pet Photo Matcher (Canvas RGB)"]:::engine
+        WebApp --> Engine3["3️⃣ Youth Free-Help & Social Kit Studio"]:::engine
+        WebApp --> Engine4["4️⃣ Emergency Street Rescue SOS + GPS"]:::engine
+        WebApp --> Engine5["5️⃣ Shelter Economics & Judge Simulator"]:::engine
     end
 
-    subgraph TrustEscrow [🛡️ TrustShield & Escrow Protocol]
+    subgraph TrustEscrow ["🛡️ TrustShield & Escrow Protocol (Tamper-Resistant)"]
         direction TB
-        Engine1 --> EscrowGate{Verified Vet Bill Audit}:::trust
-        EscrowGate -->|Verified Receipt| FundDisbursement[🏥 Direct Shelter NGO Payout]:::trust
-        EscrowGate -->|Flagged / Suspicious| CommunityAudit[🔍 Public Transparency Review]:::trust
+        Engine1 --> EscrowGate{"🔍 Verified Vet Bill & Receipt Audit"}:::trust
+        EscrowGate -->|"Verified Proof"| FundDisbursement["🏥 Direct Verified Shelter Payout"]:::trust
+        EscrowGate -->|"Flagged Anomaly"| CommunityAudit["🚨 Community Transparency Hold"]:::trust
     end
 
-    subgraph Integrations [💳 Seamless Multi-Channel Checkout]
-        WebApp --> PayPal[🅿️ PayPal Donate Zero-Server Direct]:::output
-        WebApp --> Stripe[💳 Stripe Connect Escrow Webhooks]:::output
-        WebApp --> CloudSync[☁️ Supabase Real-time Cloud Sync]:::output
+    subgraph Integrations ["💳 Low-Cost Global Gateways & Cloud Sync"]
+        WebApp --> PayPal["🅿️ Direct PayPal Donate (Zero Server Required)"]:::output
+        WebApp --> Stripe["💳 Stripe Connect Escrow Webhooks"]:::output
+        WebApp --> CloudSync["☁️ Supabase Real-Time Cloud Sync"]:::output
     end
 ```
 
